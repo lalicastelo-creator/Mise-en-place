@@ -1,0 +1,3 @@
+-- Login próprio do Mise en Place (12/12/2026): e-mail + senha → código de acesso → Larissa (L) ou Giovani (G).
+-- privado.mep_codigo (código), public.mep_membros (quem é quem), public.mep_entrar(codigo, pessoa),
+-- privado.mep_pode() = sou_adm() OU membro. Todas as tabelas mep_* usam mep_pode() nas políticas.
