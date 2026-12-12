@@ -51,7 +51,18 @@ body{font-family:'Syne',sans-serif;color:var(--text);overscroll-behavior:none}
 .nav-btn .nb-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.4px;text-transform:uppercase}
 
 .card{background:var(--s2);border:1px solid var(--border);border-radius:var(--radius);padding:15px;margin-bottom:10px}
-.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stats-row{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;margin-bottom:14px}
+.stat-box.tap{cursor:pointer}
+.stat-num.money{font-size:21px;line-height:34px;color:var(--amber);white-space:nowrap}
+.frac-row{display:flex;gap:8px;justify-content:center;margin:-6px 0 18px}
+.frac-btn{background:var(--s3);border:1px solid var(--border2);color:var(--cream);border-radius:10px;padding:10px 14px;font-size:16px;font-weight:700;cursor:pointer;min-width:52px}
+.frac-btn:active{background:var(--gdim)}
+.money-line{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--amber)}
+.prev-box{background:var(--amberbg);border:1px solid #3a2800;border-radius:var(--radius);padding:12px 14px;margin-bottom:14px;color:var(--amber);font-size:13px;line-height:1.6}
+.prev-box strong{font-size:22px;display:block;color:var(--amber)}
+.cot-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:13px}
+.cot-row.best{border-color:var(--green)}
+.sec-sub{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin:16px 0 8px}
 .stat-box{background:var(--s2);border:1px solid var(--border);border-radius:var(--radius);padding:13px 15px}
 .stat-num{font-size:34px;font-weight:800;color:var(--green);line-height:1}
 .stat-num.danger{color:var(--red)}
@@ -242,10 +253,12 @@ select.finput{cursor:pointer}
     <div class="stats-row">
       <div class="stat-box"><div class="stat-num danger" id="s-low">0</div><div class="stat-lbl">Comprar</div></div>
       <div class="stat-box"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">Total itens</div></div>
+      <div class="stat-box tap" onclick="openValor()"><div class="stat-num money" id="s-valor">—</div><div class="stat-lbl">Estoque R$ ›</div></div>
     </div>
     <div class="quick-row">
       <button class="quick-btn" onclick="openContagemSheet()">📱 Enviar contagem</button>
       <button class="quick-btn" onclick="openSemanas()">📊 Histórico semanal</button>
+      <button class="quick-btn" style="grid-column:1/-1" onclick="openFornSheet()">📋 Lista de insumos p/ fornecedor</button>
     </div>
     <div class="search-wrap"><input type="search" id="search-inp" placeholder="Buscar item..." oninput="renderEstoque()" autocomplete="off"></div>
     <div class="filter-scroll" id="filter-scroll"></div>
@@ -288,7 +301,7 @@ select.finput{cursor:pointer}
 
     <div class="cfg-title">Sobre</div>
     <div class="card" style="font-size:13px;color:var(--text2);line-height:1.7">
-      <strong style="color:var(--cream)">Mise en Place v4.0 · Caseh</strong><br>
+      <strong style="color:var(--cream)">Mise en Place v4.1 · Caseh</strong><br>
       Banco de dados na nuvem · Compra por embalagem · Funciona offline.
     </div>
   </div>
@@ -328,7 +341,24 @@ select.finput{cursor:pointer}
     <strong>Embalagem</strong> = tamanho do pacote de compra. Ex: açúcar só vem em saco de 10 kg → embalagem 10. Se pode comprar qualquer quantidade, deixe 1.
   </div>
   <div class="calc-preview" id="calc-preview" style="display:none"></div>
-  <div class="field"><label>Obs (opcional)</label><input class="finput" id="fi-obs" placeholder="Ex: Marca preferida" autocomplete="off"></div>
+  <div class="sec-sub">Produto que usamos</div>
+  <div class="field-row">
+    <div class="field"><label>Marca</label><input class="finput" id="fi-marca" placeholder="Ex: Nestlé" autocomplete="off"></div>
+    <div class="field"><label>Como chega</label><input class="finput" id="fi-embd" placeholder="Ex: Barra 1 kg" autocomplete="off"></div>
+  </div>
+  <div class="field"><label>Aceita outra marca? (opcional)</label><input class="finput" id="fi-subst" placeholder="Ex: Callebaut ou Harald · não aceita outra" autocomplete="off"></div>
+  <div class="sec-sub">Preço</div>
+  <div class="field-row">
+    <div class="field"><label id="fi-pun-lbl">R$ por kg</label><input class="finput" type="number" id="fi-pun" inputmode="decimal" step="0.01" min="0" placeholder="0,00" oninput="precoDe('un')"></div>
+    <div class="field"><label id="fi-pemb-lbl">R$ da embalagem</label><input class="finput" type="number" id="fi-pemb" inputmode="decimal" step="0.01" min="0" placeholder="0,00" oninput="precoDe('emb')"></div>
+  </div>
+  <div class="field"><label>Puxar preço da planilha de fichas (opcional)</label>
+    <input class="finput" id="fi-insumo" list="dl-insumos" placeholder="Nome do insumo no Excel" autocomplete="off" oninput="precoDaPlanilha()">
+    <datalist id="dl-insumos"></datalist>
+    <div class="hint" id="fi-insumo-hint"></div>
+  </div>
+  <div id="fi-cot-wrap"></div>
+  <div class="field"><label>Obs (opcional)</label><input class="finput" id="fi-obs" placeholder="Ex: pedir sem sal" autocomplete="off"></div>
   <div class="sheet-footer">
     <button class="btn-sheet-cancel" onclick="closeSheet('sheet-item')">Cancelar</button>
     <button class="btn-sheet-ok" onclick="saveItem()">Salvar</button>
@@ -505,6 +535,62 @@ select.finput{cursor:pointer}
 </div>
 </div>
 
+<!-- SHEET: VALOR DO ESTOQUE -->
+<div class="overlay" id="sheet-valor">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">💰 Valor do estoque</div>
+  <div id="valor-body"></div>
+  <div class="sheet-footer">
+    <button class="btn-sheet-cancel" style="flex:1" onclick="closeSheet('sheet-valor')">Fechar</button>
+  </div>
+</div>
+</div>
+
+<!-- SHEET: LISTA PARA FORNECEDOR -->
+<div class="overlay" id="sheet-forn">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">📋 Lista de insumos p/ fornecedor</div>
+  <div class="hint" style="margin:-6px 0 10px">Sem preços e sem nome do fornecedor atual. Escolha as categorias que esse fornecedor atende.</div>
+  <div class="filter-scroll" id="forn-scope" style="flex-wrap:wrap"></div>
+  <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);margin-bottom:6px;cursor:pointer">
+    <input type="checkbox" id="forn-qtd" checked onchange="renderFornSheet()"> Incluir quantidade média por semana
+  </label>
+  <div class="field"><label>Mensagem de abertura</label><textarea class="finput finput-ta" id="forn-intro" style="min-height:60px" oninput="renderFornSheet(true)"></textarea></div>
+  <div id="forn-aviso"></div>
+  <div class="wa-box" id="forn-box"></div>
+  <button class="copy-btn" onclick="copyForn()">📱 Copiar para WhatsApp</button>
+  <button class="copy-btn" style="margin-top:8px;background:var(--s3);color:var(--cream)" onclick="pdfForn()">🖨️ Gerar PDF</button>
+  <div class="sheet-footer">
+    <button class="btn-sheet-cancel" style="flex:1" onclick="closeSheet('sheet-forn')">Fechar</button>
+  </div>
+</div>
+</div>
+
+<!-- SHEET: NOVA COTAÇÃO -->
+<div class="overlay" id="sheet-cot">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="cot-title">Nova cotação</div>
+  <div class="field"><label>Fornecedor</label><input class="finput" id="fq-forn" list="dl-forns" autocomplete="off"><datalist id="dl-forns"></datalist></div>
+  <div class="field-row">
+    <div class="field"><label>Marca</label><input class="finput" id="fq-marca" autocomplete="off"></div>
+    <div class="field"><label>Como chega</label><input class="finput" id="fq-embd" placeholder="Ex: Barra 2 kg" autocomplete="off"></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Preço da embalagem (R$)</label><input class="finput" type="number" id="fq-preco" inputmode="decimal" step="0.01" min="0" oninput="updCotPrev()"></div>
+    <div class="field"><label id="fq-qtd-lbl">Quantos kg vêm nela</label><input class="finput" type="number" id="fq-qtd" inputmode="decimal" step="0.01" min="0" oninput="updCotPrev()"></div>
+  </div>
+  <div class="calc-preview" id="fq-prev" style="display:none"></div>
+  <div class="field"><label>Obs</label><input class="finput" id="fq-obs" placeholder="Prazo, pedido mínimo..." autocomplete="off"></div>
+  <div class="sheet-footer">
+    <button class="btn-sheet-cancel" onclick="closeSheet('sheet-cot');openSheet('sheet-item')">Voltar</button>
+    <button class="btn-sheet-ok" onclick="saveCot()">Salvar</button>
+  </div>
+</div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -525,8 +611,8 @@ const CATS_PADRAO = [
 ];
 
 // ════════════ ESTADO LOCAL (cache) ════════════
-function emptyState(){return {cats:[],items:[],extras:[],hist:[],receitas:[],contagens:[]}}
-function loadCache(){try{const s=JSON.parse(localStorage.getItem('mep4')||'null');if(s&&s.items){s.contagens=s.contagens||[];return s}}catch{}return null}
+function emptyState(){return {cats:[],items:[],extras:[],hist:[],receitas:[],contagens:[],cotacoes:[],precos:[]}}
+function loadCache(){try{const s=JSON.parse(localStorage.getItem('mep4')||'null');if(s&&s.items){s.contagens=s.contagens||[];s.cotacoes=s.cotacoes||[];s.precos=s.precos||[];return s}}catch{}return null}
 let S = loadCache() || emptyState();
 function saveCache(){localStorage.setItem('mep4',JSON.stringify(S))}
 
@@ -677,7 +763,9 @@ async function pullAll(silent){
     ]);
     // histórico semanal: se a tabela não existir ainda, mantém o que está no aparelho
     const contagens=await get('mep_contagens?select=*&order=id.desc&limit=52').catch(()=>S.contagens||[]);
-    S={cats,items,extras,hist,receitas,contagens};
+    const cotacoes=await get('mep_cotacoes?select=*&order=data.desc').catch(()=>S.cotacoes||[]);
+    const precos=await get('mep_precos?select=*&order=insumo').catch(()=>S.precos||[]);
+    S={cats,items,extras,hist,receitas,contagens,cotacoes,precos};
     // primeira vez com banco vazio → cria categorias padrão e migra dados antigos
     if(!cats.length&&!items.length){await seedOuMigra()}
     saveCache();rerenderAll();
@@ -729,6 +817,7 @@ function pushEstadoInteiro(novo){
   novo.hist.forEach(h=>enqueueSilent({table:'mep_historico',op:'upsert',row:h}));
   novo.receitas.forEach(r=>enqueueSilent({table:'mep_receitas',op:'upsert',row:r}));
   (novo.contagens||[]).forEach(c=>enqueueSilent({table:'mep_contagens',op:'upsert',row:c}));
+  (novo.cotacoes||[]).forEach(c=>enqueueSilent({table:'mep_cotacoes',op:'upsert',row:c}));
   saveOutbox();
 }
 function enqueueSilent(op){OUTBOX.push(op)}
@@ -755,6 +844,7 @@ function salvaCat(row){upsertLocal(S.cats,row);saveCache();enqueue({table:'mep_c
 function salvaExtra(row){upsertLocal(S.extras,row);saveCache();enqueue({table:'mep_extras',op:'upsert',row})}
 function salvaHist(row){S.hist.unshift(row);S.hist=S.hist.slice(0,30);saveCache();enqueue({table:'mep_historico',op:'upsert',row})}
 function salvaRec(row){upsertLocal(S.receitas,row);saveCache();enqueue({table:'mep_receitas',op:'upsert',row})}
+function salvaCot(row){upsertLocal(S.cotacoes,row);saveCache();enqueue({table:'mep_cotacoes',op:'upsert',row})}
 
 // ════════════ FOTO SEMANAL DO ESTOQUE ════════════
 // Uma foto por semana (id = segunda-feira). Cada contagem atualiza a foto da semana atual,
@@ -769,7 +859,7 @@ function salvaSnapshot(){
   if(!S.items.length)return;
   const row={id:semanaDe(new Date()),atualizado_em:new Date().toISOString(),
     itens:S.items.map(i=>({id:i.id,nome:i.nome,categoria:i.categoria,unidade:i.unidade,
-      atual:+i.atual||0,minimo:+i.minimo||0,contado_em:i.contado_em||null}))};
+      atual:+i.atual||0,minimo:+i.minimo||0,contado_em:i.contado_em||null,preco_un:precoUn(i)}))};
   upsertLocal(S.contagens,row);
   S.contagens.sort((a,b)=>b.id.localeCompare(a.id));
   saveCache();enqueue({table:'mep_contagens',op:'upsert',row});
@@ -795,6 +885,7 @@ const fmtDL=d=>new Date(d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-dig
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const nf=n=>{const v=Math.round(n*100)/100;return v%1===0?String(v):String(v).replace('.',',')};
 const stepFor=un=>['un','cx','pct','rol','frd','dz'].includes(un)?1:0.5;
+const usaFracao=un=>['un','cx','pct','rol','frd','dz'].includes(un);
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
 function closeSheet(id){document.getElementById(id).classList.remove('open')}
 function openSheet(id){document.getElementById(id).classList.add('open')}
@@ -858,6 +949,7 @@ function renderEstoque(){
 
   document.getElementById('s-low').textContent=S.items.filter(i=>calcCompra(i)>0).length;
   document.getElementById('s-total').textContent=S.items.length;
+  updValorStat();
 
   const el=document.getElementById('items-list');
   if(!items.length){
@@ -884,7 +976,8 @@ function itemRowHtml(item){
     <div class="item-row-top">
       <div>
         <div class="item-name tap" onclick="openItemHist('${item.id}')" title="Ver histórico">${esc(item.nome)}</div>
-        <div class="item-meta">mín ${nf(item.minimo)} ${esc(item.unidade)}${(+item.embalagem>1)?` · pacote ${nf(item.embalagem)} ${esc(item.unidade)}`:''}${contado}</div>
+        <div class="item-meta">${(item.marca||item.emb_desc)?esc([item.marca,item.emb_desc].filter(Boolean).join(' · '))+' · ':''}mín ${nf(item.minimo)} ${esc(item.unidade)}${(+item.embalagem>1)?` · pacote ${nf(item.embalagem)} ${esc(item.unidade)}`:''}${contado}</div>
+        <div class="money-line" id="ml-${item.id}">${moneyLine(item)}</div>
       </div>
       <div class="item-actions">
         <button class="icon-btn" onclick="dupItem('${item.id}')" title="Duplicar">📄</button>
@@ -923,6 +1016,8 @@ function updAtu(id,val){
   const pb=document.getElementById('pb-'+id);
   if(pb)pb.innerHTML=lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(it.unidade)}</div>`:'';
   document.getElementById('s-low').textContent=S.items.filter(i=>calcCompra(i)>0).length;
+  const ml=document.getElementById('ml-'+id);if(ml)ml.innerHTML=moneyLine(it);
+  updValorStat();
 }
 function delItem(id){
   if(!confirm('Remover este item?'))return;
@@ -940,8 +1035,9 @@ function dupItem(id){
 function openAddItem(){
   editItemId=null;
   document.getElementById('sheet-item-title').innerHTML=`Novo item <button style="float:right;background:var(--s3);border:1px solid var(--border);color:var(--green);border-radius:8px;padding:6px 12px;font-size:12px;font-family:Syne,sans-serif;font-weight:700;cursor:pointer" onclick="closeSheet('sheet-item');openBulk()">📋 Colar vários</button>`;
-  ['fi-nome','fi-obs','fi-min','fi-emb','fi-atu'].forEach(id=>document.getElementById(id).value='');
-  popCatSels();applyCatDefaults();
+  ['fi-nome','fi-obs','fi-min','fi-emb','fi-atu','fi-marca','fi-embd','fi-subst','fi-pun','fi-pemb','fi-insumo'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fi-cot-wrap').innerHTML='';
+  popCatSels();applyCatDefaults();popInsumos();precoDaPlanilha();
   openSheet('sheet-item');
   setTimeout(()=>document.getElementById('fi-nome').focus(),350);
 }
@@ -959,6 +1055,7 @@ function updCalcPreview(){
   const atu=parseFloat(document.getElementById('fi-atu').value)||0;
   const un=document.getElementById('fi-un').value;
   const box=document.getElementById('calc-preview');
+  updPrecoLabels();
   if(min<=0){box.style.display='none';return}
   const compra=calcCompra({minimo:min,embalagem:emb,atual:atu});
   box.style.display='block';
@@ -978,7 +1075,15 @@ function openEditItem(id){
   document.getElementById('fi-emb').value=it.embalagem||1;
   document.getElementById('fi-atu').value=it.atual;
   document.getElementById('fi-obs').value=it.obs||'';
+  document.getElementById('fi-marca').value=it.marca||'';
+  document.getElementById('fi-embd').value=it.emb_desc||'';
+  document.getElementById('fi-subst').value=it.substitutos||'';
+  document.getElementById('fi-insumo').value=it.insumo_ft||'';
+  document.getElementById('fi-pun').value=it.preco_un!=null?Math.round(it.preco_un*100)/100:'';
+  precoDe('un');
+  popInsumos();precoDaPlanilha();
   updCalcPreview();
+  renderCotItem();
   openSheet('sheet-item');
 }
 function saveItem(){
@@ -994,8 +1099,14 @@ function saveItem(){
     embalagem:parseFloat(document.getElementById('fi-emb').value)||1,
     atual:parseFloat(document.getElementById('fi-atu').value)||0,
     obs:document.getElementById('fi-obs').value.trim(),
-    contado_em:base?base.contado_em:null
+    contado_em:base?base.contado_em:null,
+    marca:document.getElementById('fi-marca').value.trim(),
+    emb_desc:document.getElementById('fi-embd').value.trim(),
+    substitutos:document.getElementById('fi-subst').value.trim(),
+    insumo_ft:document.getElementById('fi-insumo').value.trim(),
+    preco_un:(()=>{const v=parseFloat(document.getElementById('fi-pun').value);return v>0?Math.round(v*10000)/10000:null})()
   };
+  row.preco_em=(base&&+base.preco_un===+row.preco_un)?(base.preco_em||null):(row.preco_un!=null?new Date().toISOString():null);
   salvaItem(row);
   if(!base||+base.atual!==row.atual)agendaSnapshot();
   toast(editItemId?'Atualizado ✓':'Adicionado ✓');
@@ -1102,6 +1213,13 @@ function renderRapido(){
         <input type="number" inputmode="decimal" class="rapid-input" id="rapid-inp" value="${it.atual}" min="0" step="${stepFor(it.unidade)}" onkeydown="if(event.key==='Enter')rapidNext()">
         <button class="rapid-step-btn" onclick="rapidBump(1)">+</button>
       </div>
+      ${usaFracao(it.unidade)?`<div class="frac-row">
+        <button class="frac-btn" onclick="rapidFrac(0)">inteiro</button>
+        <button class="frac-btn" onclick="rapidFrac(.25)">¼</button>
+        <button class="frac-btn" onclick="rapidFrac(.5)">½</button>
+        <button class="frac-btn" onclick="rapidFrac(.75)">¾</button>
+      </div><div class="hint" style="margin:-12px 0 14px;text-align:center">Pacote aberto? Toque na fração que sobrou.</div>`:''}
+      ${it.marca||it.emb_desc?`<div class="rapid-min" style="margin-top:-6px">${esc([it.marca,it.emb_desc].filter(Boolean).join(' · '))}</div>`:''}
       <div class="rapid-btns">
         <button class="rapid-next" onclick="rapidNext()">Confirmar →</button>
         <button class="rapid-skip" onclick="rapidSkip()">Pular</button>
@@ -1115,6 +1233,10 @@ function rapidBump(dir){
   const it=rapidItems[rapidIdx];
   const passo=stepFor(it.unidade);
   inp.value=Math.max(0,Math.round(((parseFloat(inp.value)||0)+dir*passo)*100)/100);
+}
+function rapidFrac(f){
+  const inp=document.getElementById('rapid-inp');if(!inp)return;
+  inp.value=Math.floor(parseFloat(inp.value)||0)+f;
 }
 function rapidNext(){
   const val=parseFloat(document.getElementById('rapid-inp')?.value)||0;
@@ -1131,7 +1253,9 @@ function montaLista(){
   const auto=S.items.filter(i=>calcCompra(i)>0&&!listaIgnorados.has('a'+i.id)).map(i=>({
     id:'a'+i.id,nome:i.nome,cat:i.categoria,
     qty:listaQtyOverride['a'+i.id]||nf(calcCompra(i))+' '+i.unidade,
-    obs:listaObsOverride['a'+i.id]??(i.obs||''),manual:false
+    obs:listaObsOverride['a'+i.id]??(i.obs||''),manual:false,
+    marca:i.marca||'',
+    valor:(()=>{const p=precoUn(i);if(p==null)return null;const q=parseFloat(String(listaQtyOverride['a'+i.id]||calcCompra(i)).replace(',','.'));return isNaN(q)?null:Math.round(q*p*100)/100})()
   }));
   const extras=S.extras.map(x=>({id:x.id,nome:x.nome,cat:x.categoria,qty:x.qtd||'?',obs:x.obs||'',manual:true}));
   return [...auto,...extras];
@@ -1145,11 +1269,12 @@ function renderLista(){
   }
   const grouped={};
   lista.forEach(it=>{(grouped[it.cat]=grouped[it.cat]||[]).push(it)});
-  let html='';
+  let html=`<div class="prev-box" id="prev-box">${prevBoxHtml(lista)}</div>`;
   for(const catId of Object.keys(grouped).sort((a,b)=>catOrder(a)-catOrder(b))){
     const c=catById(catId);
+    const sub=grouped[catId].reduce((s,x)=>s+(x.valor||0),0);
     html+=`<div class="lista-cat-block">
-      <div class="lista-cat-head">${pill(catId)}${c.fornecedor?`<span style="font-size:11px;color:var(--text3)">${esc(c.fornecedor)}</span>`:''}</div>`;
+      <div class="lista-cat-head">${pill(catId)}<span style="font-size:11px;color:var(--text3)">${c.fornecedor?esc(c.fornecedor):''}${sub?` · <span style="color:var(--amber)">${fmtR(sub)}</span>`:''}</span></div>`;
     grouped[catId].forEach(it=>{
       html+=`<div class="lista-item">
         <div class="lista-item-top">
@@ -1173,6 +1298,7 @@ function updLQty(id,v,manual){
   if(manual){const x=S.extras.find(e=>e.id===id);if(x){x.qtd=v;salvaExtra({...x})}}
   else listaQtyOverride[id]=v;
   refreshWA();
+  const pb=document.getElementById('prev-box');if(pb)pb.innerHTML=prevBoxHtml(montaLista());
 }
 function updLObs(id,v,manual){
   if(manual){const x=S.extras.find(e=>e.id===id);if(x){x.obs=v;salvaExtra({...x})}}
@@ -1361,6 +1487,8 @@ function renderSemanas(){
   const itens=(snap.itens||[]).filter(i=>!q||i.nome.toLowerCase().includes(q))
     .sort((a,b)=>catOrder(a.categoria)-catOrder(b.categoria)||a.nome.localeCompare(b.nome,'pt-BR'));
   let html=`<div class="hint" style="margin:-4px 0 10px">Semana de ${fmtD(dataSemana(snap.id))} · atualizado ${fmtD(snap.atualizado_em)}${ant?` · comparando com ${rotSemana(ant.id).toLowerCase()}`:''}</div>`;
+  const vs=valorSnap(snap),va=ant?valorSnap(ant):null;
+  if(vs.total>0)html+=`<div class="prev-box" style="padding:10px 14px"><span>Valor em estoque nessa semana</span><strong>${fmtR(vs.total)}</strong>${va&&va.total>0?`<span>semana anterior: ${fmtR(va.total)}</span>`:''}${vs.semPreco?`<br><span style="opacity:.7">${vs.semPreco} itens sem preço não entram</span>`:''}</div>`;
   if(!itens.length)html+=`<div class="empty" style="padding:24px"><div class="es">Nenhum item encontrado.</div></div>`;
   let lastCat=null;
   itens.forEach(i=>{
@@ -1408,6 +1536,269 @@ function openItemHist(id){
       <div class="ih-qty">${nf(l.qtd)} ${esc(ref.unidade)}</div>
     </div>`).join('');
   openSheet('sheet-item-hist');
+}
+
+// ════════════ PREÇOS E VALOR DO ESTOQUE ════════════
+// preco_un = R$ por unidade de contagem do item (kg, L, un...).
+// Se o item está ligado a um insumo da planilha (mep_precos, sincronizado pelo n8n), o preço da planilha vale.
+const fmtR=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtRc=n=>n>=10000?'R$ '+(n/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':fmtR(n).replace(/,\d\d$/,'');
+const normUn=u=>{u=String(u||'').trim().toLowerCase();return({und:'un',unid:'un',unidade:'un',lt:'l',litro:'l',kilo:'kg',quilo:'kg'})[u]||u};
+// fator para converter preço "por unidade da planilha" em "por unidade do item"
+function fatorUn(dePlanilha,doItem){
+  const a=normUn(dePlanilha),b=normUn(doItem);
+  if(!a||a===b)return 1;
+  if(a==='g'&&b==='kg')return 1000;
+  if(a==='kg'&&b==='g')return 0.001;
+  if(a==='ml'&&b==='l')return 1000;
+  if(a==='l'&&b==='ml')return 0.001;
+  return null; // unidades diferentes (ex.: planilha em kg, item contado em un) → não converte
+}
+const precoPlanilha=nome=>{const n=String(nome||'').trim().toLowerCase();return n?(S.precos||[]).find(p=>p.insumo.trim().toLowerCase()===n):null};
+function precoUn(it){
+  const p=precoPlanilha(it.insumo_ft);
+  if(p&&+p.preco>0){const f=fatorUn(p.unidade,it.unidade);if(f!=null)return Math.round(+p.preco*f*10000)/10000}
+  return +it.preco_un>0?+it.preco_un:null;
+}
+const valorItem=it=>{const p=precoUn(it);return p==null?null:(+it.atual||0)*p};
+function moneyLine(it){
+  const p=precoUn(it);if(p==null)return '';
+  return `${fmtR(p)}/${esc(it.unidade)} · em estoque ${fmtR(valorItem(it))}`;
+}
+function totalEstoque(){
+  let total=0,semPreco=0;
+  S.items.forEach(i=>{const v=valorItem(i);if(v==null)semPreco++;else total+=v});
+  return {total,semPreco};
+}
+function updValorStat(){
+  const el=document.getElementById('s-valor');if(!el)return;
+  const {total}=totalEstoque();
+  el.textContent=total>0?fmtRc(total):'—';
+}
+function valorSnap(snap){
+  let total=0,semPreco=0;
+  (snap.itens||[]).forEach(i=>{if(+i.preco_un>0)total+=(+i.atual||0)*i.preco_un;else semPreco++});
+  return {total,semPreco};
+}
+function openValor(){
+  const {total,semPreco}=totalEstoque();
+  const porCat={};
+  S.items.forEach(i=>{const v=valorItem(i);if(v!=null)porCat[i.categoria]=(porCat[i.categoria]||0)+v});
+  const top=S.items.map(i=>({i,v:valorItem(i)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
+  const sem=S.items.filter(i=>precoUn(i)==null).sort((a,b)=>catOrder(a.categoria)-catOrder(b.categoria)||a.nome.localeCompare(b.nome,'pt-BR'));
+  const ultima=S.items.map(i=>i.contado_em).filter(Boolean).sort().pop();
+  let h=`<div class="prev-box"><span>Valor total em estoque</span><strong>${fmtR(total)}</strong>
+    <span>${ultima?'última contagem '+fmtD(ultima):'sem contagem'}${semPreco?` · ${semPreco} ${semPreco>1?'itens':'item'} sem preço não ${semPreco>1?'entram':'entra'}`:''}</span></div>`;
+  if(Object.keys(porCat).length){
+    h+=`<div class="sec-sub">Por categoria</div>`;
+    Object.entries(porCat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{
+      h+=`<div class="hrow" style="cursor:default"><div>${pill(c)}</div><div class="hrow-qty">${fmtR(v)}<div class="hrow-sub">${total?Math.round(v/total*100):0}%</div></div></div>`;
+    });
+  }
+  if(top.length){
+    h+=`<div class="sec-sub">Onde está o dinheiro (top 10)</div>`;
+    top.forEach(({i,v})=>{h+=`<div class="hrow" onclick="closeSheet('sheet-valor');openEditItem('${i.id}')"><div><div class="hrow-nome">${esc(i.nome)}</div><div class="hrow-sub">${nf(+i.atual||0)} ${esc(i.unidade)} × ${fmtR(precoUn(i))}</div></div><div class="hrow-qty">${fmtR(v)}</div></div>`});
+  }
+  if(sem.length){
+    h+=`<div class="sec-sub">Sem preço (${sem.length}) — toque para cadastrar</div>`;
+    sem.forEach(i=>{h+=`<div class="hrow" onclick="closeSheet('sheet-valor');openEditItem('${i.id}')"><div><div class="hrow-nome">${esc(i.nome)}</div><div class="hrow-sub">${esc(catById(i.categoria).nome)}</div></div><div class="hrow-qty velho">✏️</div></div>`});
+  }
+  document.getElementById('valor-body').innerHTML=h;
+  openSheet('sheet-valor');
+}
+function prevBoxHtml(lista){
+  const auto=lista.filter(x=>!x.manual);
+  const total=auto.reduce((s,x)=>s+(x.valor||0),0);
+  const sem=auto.filter(x=>x.valor==null).length+lista.filter(x=>x.manual).length;
+  return `<span>Pedido previsto</span><strong>${fmtR(total)}</strong><span>${auto.length-auto.filter(x=>x.valor==null).length} itens com preço${sem?` · ${sem} sem preço/extra fora da conta`:''}</span>`;
+}
+
+// ── formulário: preço por unidade ⇄ preço da embalagem ──
+function updPrecoLabels(){
+  const un=document.getElementById('fi-un').value;
+  const emb=parseFloat(document.getElementById('fi-emb').value)||1;
+  document.getElementById('fi-pun-lbl').textContent='R$ por '+un;
+  document.getElementById('fi-pemb-lbl').textContent='R$ da embalagem ('+nf(emb)+' '+un+')';
+}
+function precoDe(origem){
+  const emb=parseFloat(document.getElementById('fi-emb').value)||1;
+  const pun=document.getElementById('fi-pun'),pemb=document.getElementById('fi-pemb');
+  if(origem==='un'){const v=parseFloat(pun.value);pemb.value=v>0?Math.round(v*emb*100)/100:''}
+  else{const v=parseFloat(pemb.value);pun.value=v>0?Math.round(v/emb*10000)/10000:''}
+}
+function popInsumos(){
+  document.getElementById('dl-insumos').innerHTML=(S.precos||[]).map(p=>`<option value="${esc(p.insumo)}">`).join('');
+}
+function precoDaPlanilha(){
+  const nome=document.getElementById('fi-insumo').value;
+  const hint=document.getElementById('fi-insumo-hint');
+  if(!nome.trim()){hint.textContent=(S.precos||[]).length?'':'A planilha ainda não está ligada ao app (n8n). Por enquanto, digite o preço acima.';return}
+  const p=precoPlanilha(nome);
+  if(!p){hint.innerHTML='<span style="color:var(--amber)">Não achei esse nome na planilha.</span>';return}
+  const un=document.getElementById('fi-un').value;
+  const f=fatorUn(p.unidade,un);
+  if(f==null){hint.innerHTML=`<span style="color:var(--amber)">Planilha está em ${esc(p.unidade)} e o item é contado em ${esc(un)} — digite o preço por ${esc(un)} acima.</span>`;return}
+  document.getElementById('fi-pun').value=Math.round(+p.preco*f*10000)/10000;precoDe('un');
+  hint.innerHTML=`✓ Planilha: ${fmtR(p.preco)}/${esc(p.unidade||un)} · atualizado ${fmtD(p.atualizado_em)}`;
+}
+
+// ════════════ CONSUMO MÉDIO (pelas listas enviadas) ════════════
+// Soma o que foi pedido do item nas listas das últimas 4 semanas e divide pelas semanas que tiveram lista.
+function compraMediaSemana(it){
+  const desde=Date.now()-28*864e5;
+  const hs=S.hist.filter(h=>new Date(h.data).getTime()>=desde);
+  const semanas=new Set(hs.map(h=>semanaDe(new Date(h.data)))).size;
+  if(!semanas)return null;
+  let soma=0;
+  hs.forEach(h=>(h.itens||[]).forEach(x=>{if(x.id==='a'+it.id){const q=parseFloat(String(x.qty).replace(',','.'));if(q>0)soma+=q}}));
+  return soma>0?Math.round(soma/semanas*10)/10:null;
+}
+
+// ════════════ LISTA DE INSUMOS PARA FORNECEDOR ════════════
+let fornCats=null;
+const FORN_INTRO='Olá! Somos do restaurante Caseh, em Taubaté. Gostaríamos de uma cotação para os itens abaixo, nas marcas e embalagens indicadas:';
+function openFornSheet(){
+  if(!S.items.length){toast('Cadastre itens primeiro');return}
+  if(!fornCats)fornCats=new Set(S.cats.filter(c=>S.items.some(i=>i.categoria===c.id)).map(c=>c.id));
+  const intro=document.getElementById('forn-intro');
+  if(!intro.value)intro.value=localStorage.getItem('mep4_forn_intro')||FORN_INTRO;
+  renderFornSheet();openSheet('sheet-forn');
+}
+function toggleFornCat(id){
+  if(id==='all'){const todas=S.cats.filter(c=>S.items.some(i=>i.categoria===c.id)).map(c=>c.id);fornCats=new Set(fornCats.size===todas.length?[]:todas)}
+  else fornCats.has(id)?fornCats.delete(id):fornCats.add(id);
+  renderFornSheet();
+}
+function itensForn(){
+  return S.items.filter(i=>fornCats.has(i.categoria))
+    .sort((a,b)=>catOrder(a.categoria)-catOrder(b.categoria)||a.nome.localeCompare(b.nome,'pt-BR'));
+}
+function linhaForn(i,comQtd){
+  const partes=[i.nome];
+  if(i.marca)partes.push(`*${i.marca}*`);
+  partes.push(i.emb_desc||(nf(+i.embalagem||1)+' '+i.unidade));
+  let t='• '+partes.join(' — ');
+  if(comQtd){const m=compraMediaSemana(i);if(m)t+=` — ~${nf(m)} ${i.unidade}/semana`}
+  if(i.substitutos)t+=` _(aceita: ${i.substitutos})_`;
+  return t;
+}
+function textoForn(){
+  const comQtd=document.getElementById('forn-qtd').checked;
+  const intro=document.getElementById('forn-intro').value.trim();
+  const grouped={};
+  itensForn().forEach(i=>{(grouped[i.categoria]=grouped[i.categoria]||[]).push(i)});
+  let t=intro?intro+'\n\n':'';
+  for(const catId of Object.keys(grouped).sort((a,b)=>catOrder(a)-catOrder(b))){
+    const c=catById(catId);
+    t+=`${c.icone} *${c.nome.toUpperCase()}*\n`;
+    grouped[catId].forEach(i=>{t+=linhaForn(i,comQtd)+'\n'});
+    t+='\n';
+  }
+  t+='Por favor, informe preço, embalagem e prazo de entrega de cada item. Obrigada!';
+  return t;
+}
+function renderFornSheet(soTexto){
+  if(!soTexto){
+    const cats=S.cats.filter(c=>S.items.some(i=>i.categoria===c.id));
+    document.getElementById('forn-scope').innerHTML=
+      `<button class="fchip ${fornCats.size===cats.length?'active':''}" onclick="toggleFornCat('all')">Todas</button>`+
+      cats.map(c=>`<button class="fchip ${fornCats.has(c.id)?'active':''}" onclick="toggleFornCat('${esc(c.id)}')">${c.icone} ${esc(c.nome)}</button>`).join('');
+  }
+  localStorage.setItem('mep4_forn_intro',document.getElementById('forn-intro').value);
+  const itens=itensForn();
+  const semMarca=itens.filter(i=>!i.marca).length;
+  document.getElementById('forn-aviso').innerHTML=semMarca
+    ?`<div class="hint" style="color:var(--amber);margin-bottom:8px">${semMarca} de ${itens.length} itens ainda sem marca cadastrada — edite o item (✏️) para completar.</div>`:'';
+  document.getElementById('forn-box').innerHTML=itens.length?waHtml(textoForn()):'Escolha pelo menos uma categoria.';
+}
+function copyForn(){
+  if(!itensForn().length){toast('Escolha pelo menos uma categoria');return}
+  copiar(textoForn(),'Lista copiada! Cole no WhatsApp ✓');
+}
+function pdfForn(){
+  const itens=itensForn();
+  if(!itens.length){toast('Escolha pelo menos uma categoria');return}
+  const comQtd=document.getElementById('forn-qtd').checked;
+  const grouped={};
+  itens.forEach(i=>{(grouped[i.categoria]=grouped[i.categoria]||[]).push(i)});
+  let rows='';
+  for(const catId of Object.keys(grouped).sort((a,b)=>catOrder(a)-catOrder(b))){
+    rows+=`<tr class="cat"><td colspan="${comQtd?6:5}">${esc(catById(catId).nome)}</td></tr>`;
+    grouped[catId].forEach(i=>{const m=comQtd?compraMediaSemana(i):null;
+      rows+=`<tr><td>${esc(i.nome)}</td><td>${esc(i.marca||'')}</td><td>${esc(i.emb_desc||(nf(+i.embalagem||1)+' '+i.unidade))}</td>${comQtd?`<td>${m?'~'+nf(m)+' '+esc(i.unidade):''}</td>`:''}<td>${esc(i.substitutos||'')}</td><td class="preco"></td></tr>`});
+  }
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lista de insumos — Caseh</title><style>
+    body{font-family:Arial,sans-serif;font-size:11pt;color:#111;margin:18mm}
+    h1{font-size:16pt;margin:0 0 4px}p{margin:0 0 12px;color:#444}
+    table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}
+    th{background:#eee;font-size:10pt}tr.cat td{background:#f6f6f6;font-weight:bold;text-transform:uppercase;font-size:10pt}
+    td.preco{width:22mm}.rod{margin-top:14px;font-size:10pt;color:#444}</style></head><body>
+    <h1>Restaurante Caseh — lista de insumos para cotação</h1>
+    <p>${esc(document.getElementById('forn-intro').value.trim())}<br>Data: ${fmtD(new Date())}</p>
+    <table><thead><tr><th>Produto</th><th>Marca</th><th>Embalagem</th>${comQtd?'<th>Média/semana</th>':''}<th>Aceita também</th><th>Preço</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="rod">Por favor, informe preço, embalagem e prazo de entrega de cada item.</div></body></html>`;
+  const fr=document.createElement('iframe');
+  fr.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(fr);
+  fr.contentDocument.open();fr.contentDocument.write(html);fr.contentDocument.close();
+  setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch{toast('Não consegui abrir a impressão neste aparelho')}setTimeout(()=>fr.remove(),60000)},300);
+}
+
+// ════════════ COTAÇÕES ════════════
+function renderCotItem(){
+  const wrap=document.getElementById('fi-cot-wrap');
+  const it=editItemId&&S.items.find(i=>i.id===editItemId);
+  if(!it){wrap.innerHTML='';return}
+  const cots=(S.cotacoes||[]).filter(c=>c.item_id===it.id).sort((a,b)=>(+a.preco_un||1e9)-(+b.preco_un||1e9));
+  const atual=precoUn(it);
+  const melhor=cots.length?+cots[0].preco_un:null;
+  let h=`<div class="sec-sub">Cotações de outros fornecedores</div>`;
+  if(atual!=null)h+=`<div class="cot-row"><div><strong>Atual</strong>${catById(it.categoria).fornecedor?' · '+esc(catById(it.categoria).fornecedor):''}<div class="hrow-sub">${esc([it.marca,it.emb_desc].filter(Boolean).join(' · '))}</div></div><div>${fmtR(atual)}/${esc(it.unidade)}</div></div>`;
+  cots.forEach((c,ix)=>{
+    const dif=atual&&+c.preco_un?Math.round((c.preco_un/atual-1)*100):null;
+    h+=`<div class="cot-row ${ix===0&&(atual==null||melhor<atual)?'best':''}">
+      <div><strong>${esc(c.fornecedor)}</strong><div class="hrow-sub">${esc([c.marca,c.emb_desc,fmtD(c.data)].filter(Boolean).join(' · '))}${c.obs?' · '+esc(c.obs):''}</div></div>
+      <div style="text-align:right;white-space:nowrap">${+c.preco_un?fmtR(c.preco_un)+'/'+esc(it.unidade):'—'}${dif!=null?`<div class="delta ${dif<0?'up':'down'}" style="margin:0">${dif>0?'+':''}${dif}%</div>`:''}</div>
+      <button class="lista-remove" onclick="delCot('${c.id}')">✕</button>
+    </div>`;
+  });
+  h+=`<button class="big-btn" style="margin:2px 0 12px;padding:10px;font-size:13px" onclick="openCotSheet()">+ Registrar cotação</button>`;
+  wrap.innerHTML=h;
+}
+function openCotSheet(){
+  const it=S.items.find(i=>i.id===editItemId);if(!it)return;
+  document.getElementById('cot-title').textContent='Cotação — '+it.nome;
+  ['fq-forn','fq-marca','fq-embd','fq-preco','fq-obs'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fq-qtd').value=+it.embalagem||1;
+  document.getElementById('fq-qtd-lbl').textContent=`Quantos ${it.unidade} vêm nela`;
+  const forns=new Set([...S.cats.map(c=>c.fornecedor),...(S.cotacoes||[]).map(c=>c.fornecedor)].filter(Boolean));
+  document.getElementById('dl-forns').innerHTML=[...forns].map(f=>`<option value="${esc(f)}">`).join('');
+  updCotPrev();
+  closeSheet('sheet-item');openSheet('sheet-cot');
+}
+function updCotPrev(){
+  const it=S.items.find(i=>i.id===editItemId);if(!it)return;
+  const p=parseFloat(document.getElementById('fq-preco').value),q=parseFloat(document.getElementById('fq-qtd').value);
+  const box=document.getElementById('fq-prev');
+  if(!(p>0&&q>0)){box.style.display='none';return}
+  const pu=p/q,atual=precoUn(it);
+  box.style.display='block';
+  box.innerHTML=`= <strong>${fmtR(pu)}/${esc(it.unidade)}</strong>`+(atual?` · atual ${fmtR(atual)}/${esc(it.unidade)} (${pu<atual?'':'+'}${Math.round((pu/atual-1)*100)}%)`:'');
+}
+function saveCot(){
+  const it=S.items.find(i=>i.id===editItemId);if(!it)return;
+  const forn=document.getElementById('fq-forn').value.trim();
+  if(!forn){toast('Digite o fornecedor');return}
+  const p=parseFloat(document.getElementById('fq-preco').value),q=parseFloat(document.getElementById('fq-qtd').value);
+  salvaCot({id:crypto.randomUUID(),item_id:it.id,fornecedor:forn,
+    marca:document.getElementById('fq-marca').value.trim(),emb_desc:document.getElementById('fq-embd').value.trim(),
+    preco_un:(p>0&&q>0)?Math.round(p/q*10000)/10000:null,obs:document.getElementById('fq-obs').value.trim(),
+    data:new Date().toISOString()});
+  closeSheet('sheet-cot');renderCotItem();openSheet('sheet-item');toast('Cotação salva ✓');
+}
+function delCot(id){
+  if(!confirm('Apagar esta cotação?'))return;
+  apaga('mep_cotacoes','cotacoes',id);renderCotItem();
 }
 
 // ════════════ RECEITAS ════════════
@@ -1611,6 +2002,7 @@ function importData(e){
       S.extras.forEach(x=>enqueueSilent({table:'mep_extras',op:'delete',id:x.id}));
       S.receitas.forEach(r=>enqueueSilent({table:'mep_receitas',op:'delete',id:r.id}));
       S.cats.filter(c=>!novo.cats.find(n=>n.id===c.id)).forEach(c=>enqueueSilent({table:'mep_categorias',op:'delete',id:c.id}));
+      novo.cotacoes=novo.cotacoes||[];novo.precos=S.precos||[];
       S=novo;saveCache();
       pushEstadoInteiro(novo);
       flushOutbox();
@@ -1636,6 +2028,8 @@ window.addEventListener('online',async()=>{
 });
 setInterval(()=>{if(!document.hidden){if(OUTBOX.length)flushOutbox();else pullAll(true)}},60000);
 
+document.getElementById('fi-un').addEventListener('change',()=>{updCalcPreview();precoDe('un')});
+document.getElementById('fi-emb').addEventListener('input',()=>precoDe('un'));
 popCatSels();
 setDot(sbReady()?'busy':'err');
 showPage('estoque');
