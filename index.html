@@ -289,7 +289,10 @@ select.finput{cursor:pointer}
         <input class="finput" id="xl-link" placeholder="https://1drv.ms/x/..." autocomplete="off"></div>
       <div class="hint">No OneDrive: Compartilhar → "Qualquer pessoa com o link pode <strong>exibir</strong>" → Copiar link. O app lê os preços e as fichas todo dia de manhã.</div>
       <div id="xl-status" style="margin-top:8px"></div>
-      <button class="copy-btn" style="padding:12px;font-size:14px;margin-top:10px" id="xl-btn" onclick="syncExcel()">Salvar e atualizar agora</button>
+      <button class="copy-btn" style="padding:12px;font-size:14px;margin-top:10px" id="xl-imp-btn" onclick="document.getElementById('xl-file').click()">📥 Importar arquivo do Excel</button>
+      <input type="file" id="xl-file" accept=".xlsx,.xlsm,.xls" style="display:none" onchange="importExcel(event)">
+      <div class="hint" style="margin-top:6px">Escolha o "FICHAS TECNICAS COZINHA" do OneDrive. Faça isso sempre que atualizar preços ou lançar notas.</div>
+      <button class="copy-btn" style="padding:10px;font-size:13px;margin-top:10px;background:var(--s3);color:var(--text2)" id="xl-btn" onclick="syncExcel()">Salvar link e tentar atualizar pelo link</button>
     </div>
 
     <div class="cfg-title">Dados</div>
@@ -310,7 +313,7 @@ select.finput{cursor:pointer}
 
     <div class="cfg-title">Sobre</div>
     <div class="card" style="font-size:13px;color:var(--text2);line-height:1.7">
-      <strong style="color:var(--cream)">Mise en Place v4.1 · Caseh</strong><br>
+      <strong style="color:var(--cream)">Mise en Place v4.2 · Caseh</strong><br>
       Banco de dados na nuvem · Compra por embalagem · Funciona offline.
     </div>
   </div>
@@ -1682,6 +1685,54 @@ async function syncExcel(){
     if(j.ok)pullAll(true);
   }catch(e){toast('Sem conexão ou erro: '+e.message)}
   btn.disabled=false;btn.textContent='Salvar e atualizar agora';
+}
+
+// ── importação manual do arquivo (enquanto o link do OneDrive não funciona) ──
+function carregaXLSX(){
+  if(window.XLSX)return Promise.resolve();
+  return new Promise((ok,erro)=>{const sc=document.createElement('script');
+    sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>erro(new Error('sem internet pra carregar o leitor de Excel'));document.head.appendChild(sc)});
+}
+const numBR=v=>{if(typeof v==='number')return v;const t=String(v??'').replace(/[^\d,.-]/g,'');if(!t)return null;const n=t.includes(',')?parseFloat(t.replace(/\./g,'').replace(',','.')):parseFloat(t);return isNaN(n)?null:n};
+const normTxt=v=>String(v??'').trim().toLowerCase();
+async function importExcel(e){
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  if(!TOKEN){toast('Entre com sua senha primeiro');return}
+  const btn=document.getElementById('xl-imp-btn');btn.disabled=true;btn.textContent='Lendo o arquivo...';
+  const post=(t,rows,extra)=>fetch(SB_URL+'/rest/v1/'+t+(extra||''),{method:'POST',headers:sbHeaders({Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(rows)}).then(r=>{if(!r.ok)throw new Error(t+' HTTP '+r.status)});
+  try{
+    await carregaXLSX();
+    const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+    const agora=new Date().toISOString(),abas={};
+    wb.SheetNames.forEach(nome=>{
+      abas[nome]=XLSX.utils.sheet_to_json(wb.Sheets[nome],{header:1,raw:true,defval:null,blankrows:false}).slice(0,3000).map(l=>{
+        const c=l.slice(0,60);while(c.length&&(c[c.length-1]===null||c[c.length-1]===''))c.pop();return c});
+    });
+    for(const nome of wb.SheetNames){btn.textContent='Enviando aba '+nome+'...';await post('mep_excel_abas',[{aba:nome,linhas:abas[nome],atualizado_em:agora}])}
+    // preços, se a aba/colunas já estiverem configuradas
+    const rc=await fetch(SB_URL+'/rest/v1/mep_excel_config?id=eq.1&select=*',{headers:sbHeaders()});
+    const [c]=rc.ok?await rc.json():[];
+    let nPrecos=0;
+    if(c&&c.aba_precos&&c.col_insumo&&c.col_preco&&abas[c.aba_precos]){
+      const linhas=abas[c.aba_precos];
+      const h=c.linha_cabecalho?c.linha_cabecalho-1:linhas.findIndex(l=>l.some(x=>normTxt(x)===normTxt(c.col_insumo)));
+      if(h>=0&&linhas[h]){
+        const cab=linhas[h].map(normTxt);
+        const iI=cab.indexOf(normTxt(c.col_insumo)),iP=cab.indexOf(normTxt(c.col_preco)),iU=c.col_un?cab.indexOf(normTxt(c.col_un)):-1;
+        const por={};
+        if(iI>=0&&iP>=0)linhas.slice(h+1).forEach(l=>{const ins=String(l[iI]??'').trim(),p=numBR(l[iP]);
+          if(ins&&p>0)por[ins.toLowerCase()]={insumo:ins,preco:Math.round(p*10000)/10000,unidade:iU>=0?String(l[iU]??'').trim():'',atualizado_em:agora}});
+        const rows=Object.values(por);
+        for(let i=0;i<rows.length;i+=500)await post('mep_precos',rows.slice(i,i+500),'?on_conflict=insumo');
+        nPrecos=rows.length;
+      }
+    }
+    const status=`OK (arquivo importado) · ${wb.SheetNames.length} abas · ${nPrecos} preços`;
+    await fetch(SB_URL+'/rest/v1/mep_excel_config?id=eq.1',{method:'PATCH',headers:sbHeaders({Prefer:'return=minimal'}),body:JSON.stringify({ultima_sync:agora,ultimo_status:status})});
+    toast('Planilha importada ✓');
+    await loadExcelCfg();pullAll(true);
+  }catch(err){toast('Erro: '+err.message)}
+  btn.disabled=false;btn.textContent='📥 Importar arquivo do Excel';
 }
 
 // ════════════ CONSUMO MÉDIO (pelas listas enviadas) ════════════

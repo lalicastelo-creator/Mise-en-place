@@ -2,3 +2,6 @@
 -- Tabelas: mep_excel_config (link + colunas), mep_excel_abas (todas as abas em jsonb),
 -- privado.mep_cron (chave do agendamento) e função public.mep_confere_cron.
 -- Agendamento: cron 'mep-sync-excel' às 09:17 UTC (06:17 em Brasília) chama a função via pg_net.
+-- 12/12/2026 (mais tarde): links do OneDrive pessoal não liberam download anônimo → agendamento
+-- 'mep-sync-excel' DESLIGADO (cron.unschedule). Importação manual pelo app (Config → Importar arquivo).
+-- Políticas de mep_excel_abas e mep_precos passaram a permitir escrita para ADM (import pelo app).

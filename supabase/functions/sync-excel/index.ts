@@ -40,11 +40,31 @@ function b64url(s: string) {
 }
 const ehXlsx = (b: Uint8Array) => b.length > 4 && b[0] === 0x50 && b[1] === 0x4b; // "PK"
 
+// Segue os redirecionamentos do link (sem baixar) e devolve a URL final.
+async function resolver(link: string): Promise<{ final: string; passos: string[] }> {
+  let u = link;
+  const passos: string[] = [];
+  for (let i = 0; i < 8; i++) {
+    const r = await fetch(u, { redirect: "manual" });
+    await r.body?.cancel();
+    const loc = r.headers.get("location");
+    passos.push(`${r.status} ${new URL(u).host}${new URL(u).pathname.slice(0, 20)}`);
+    if (!loc || r.status < 300 || r.status >= 400) break;
+    u = new URL(loc, u).toString();
+  }
+  return { final: u, passos };
+}
+
 async function baixar(link: string): Promise<Uint8Array> {
-  const tentativas = [
-    `https://api.onedrive.com/v1.0/shares/u!${b64url(link)}/root/content`,
-    link + (link.includes("?") ? "&" : "?") + "download=1",
-  ];
+  const { final, passos } = await resolver(link);
+  const tentativas: string[] = [];
+  // link de "Inserir" (embed): onedrive.live.com/embed?... → /download?...
+  if (/\/embed(\?|$)/.test(final)) tentativas.push(final.replace("/embed", "/download"));
+  const fu = new URL(final);
+  const resid = fu.searchParams.get("resid"), authkey = fu.searchParams.get("authkey");
+  if (resid) tentativas.push(`https://onedrive.live.com/download?resid=${encodeURIComponent(resid)}${authkey ? "&authkey=" + encodeURIComponent(authkey) : ""}`);
+  tentativas.push(`https://api.onedrive.com/v1.0/shares/u!${b64url(link)}/root/content`);
+  tentativas.push(link + (link.includes("?") ? "&" : "?") + "download=1");
   const erros: string[] = [];
   for (const u of tentativas) {
     try {
@@ -53,10 +73,10 @@ async function baixar(link: string): Promise<Uint8Array> {
       if (r.ok && ehXlsx(buf)) return buf;
       erros.push(`${r.status}`);
     } catch (e) {
-      erros.push(String(e));
+      erros.push(String(e).slice(0, 60));
     }
   }
-  throw new Error("Não consegui baixar o Excel pelo link (" + erros.join(" / ") + "). Confira se o link é 'qualquer pessoa com o link pode ver'.");
+  throw new Error(`Não consegui baixar o Excel pelo link (${erros.join(" / ")}) [${passos.join(" > ")} → ${fu.host}${fu.pathname}]`);
 }
 
 const num = (v: unknown): number | null => {
