@@ -1,7 +1,7 @@
 // Service worker do Mise en Place: deixa o app instalável e abrindo sem internet.
 // Os dados (Supabase) NUNCA passam pelo cache — o app já tem a própria fila offline.
 // Ao mudar este arquivo, suba o número da versão pra forçar atualização nos celulares.
-const CACHE = 'mep-v4';
+const CACHE = 'mep-v5';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -326,7 +326,7 @@ select.finput{cursor:pointer}
 
     <div class="cfg-title">Sobre</div>
     <div class="card" style="font-size:13px;color:var(--text2);line-height:1.7">
-      <strong style="color:var(--cream)">Mise en Place v4.3 · Caseh</strong><br>
+      <strong style="color:var(--cream)">Mise en Place v4.4 · Caseh</strong><br>
       Banco de dados na nuvem · Compra por embalagem · Funciona offline.
     </div>
   </div>
@@ -353,7 +353,7 @@ select.finput{cursor:pointer}
     <div class="field"><label>Unidade</label>
       <select class="finput" id="fi-un">
         <option>kg</option><option>g</option><option>un</option><option>cx</option><option>L</option>
-        <option>ml</option><option>pct</option><option>rol</option><option>frd</option><option>dz</option>
+        <option>ml</option><option>pct</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
       </select>
     </div>
   </div>
@@ -402,7 +402,7 @@ select.finput{cursor:pointer}
     <div class="field"><label>Unidade padrão</label>
       <select class="finput" id="fb-un">
         <option>kg</option><option>g</option><option>un</option><option>cx</option><option>L</option>
-        <option>ml</option><option>pct</option><option>rol</option><option>frd</option><option>dz</option>
+        <option>ml</option><option>pct</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
       </select>
     </div>
   </div>
@@ -444,7 +444,7 @@ select.finput{cursor:pointer}
     <div class="field"><label>Unidade</label>
       <select class="finput" id="fc-dun">
         <option value="">—</option><option>kg</option><option>g</option><option>un</option><option>cx</option><option>L</option>
-        <option>ml</option><option>pct</option><option>rol</option><option>frd</option><option>dz</option>
+        <option>ml</option><option>pct</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
       </select>
     </div>
     <div class="field"><label>Mínimo</label><input class="finput" type="number" id="fc-dmin" placeholder="—" inputmode="decimal" step="0.5" min="0"></div>
@@ -950,8 +950,8 @@ const fmtD=d=>new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-dig
 const fmtDL=d=>new Date(d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const nf=n=>{const v=Math.round(n*100)/100;return v%1===0?String(v):String(v).replace('.',',')};
-const stepFor=un=>['un','cx','pct','rol','frd','dz'].includes(un)?1:0.5;
-const usaFracao=un=>['un','cx','pct','rol','frd','dz'].includes(un);
+const stepFor=un=>['un','cx','pct','maço','bdj','rol','frd','dz'].includes(un)?1:0.5;
+const usaFracao=un=>['un','cx','pct','maço','bdj','rol','frd','dz'].includes(un);
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
 function closeSheet(id){document.getElementById(id).classList.remove('open')}
 function openSheet(id){document.getElementById(id).classList.add('open')}
