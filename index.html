@@ -380,6 +380,7 @@ select.finput{cursor:pointer}
   <div class="field"><label>Puxar preço da planilha de fichas (opcional)</label>
     <input class="finput" id="fi-insumo" list="dl-insumos" placeholder="Nome do insumo no Excel" autocomplete="off" oninput="precoDaPlanilha()">
     <datalist id="dl-insumos"></datalist>
+    <div id="fi-insumo-sug" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"></div>
     <div class="hint" id="fi-insumo-hint"></div>
   </div>
   <div id="fi-cot-wrap"></div>
@@ -1696,12 +1697,23 @@ function precoDe(origem){
 function popInsumos(){
   document.getElementById('dl-insumos').innerHTML=(S.precos||[]).map(p=>`<option value="${esc(p.insumo)}">`).join('');
 }
+const semAcento=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function sugInsumos(){
+  const box=document.getElementById('fi-insumo-sug');if(!box)return;
+  const q=semAcento(document.getElementById('fi-insumo').value);
+  if(!q||precoPlanilha(document.getElementById('fi-insumo').value)){box.innerHTML='';return}
+  const palavras=q.split(/\s+/);
+  const achados=(S.precos||[]).filter(p=>{const n=semAcento(p.insumo);return palavras.every(w=>n.includes(w))}).slice(0,8);
+  box.innerHTML=achados.map(p=>`<button type="button" class="fchip" onclick="escolheInsumo(this.dataset.n)" data-n="${esc(p.insumo)}">${esc(p.insumo)} · ${fmtR(p.preco)}/${esc(p.unidade)}</button>`).join('');
+}
+function escolheInsumo(n){document.getElementById('fi-insumo').value=n;precoDaPlanilha()}
 function precoDaPlanilha(){
+  sugInsumos();
   const nome=document.getElementById('fi-insumo').value;
   const hint=document.getElementById('fi-insumo-hint');
   if(!nome.trim()){hint.textContent=(S.precos||[]).length?'':'A planilha ainda não está ligada ao app (n8n). Por enquanto, digite o preço acima.';return}
   const p=precoPlanilha(nome);
-  if(!p){hint.innerHTML='<span style="color:var(--amber)">Não achei esse nome na planilha.</span>';return}
+  if(!p){hint.innerHTML=document.getElementById('fi-insumo-sug').innerHTML?'Toque no insumo certo acima 👆':'<span style="color:var(--amber)">Não achei esse nome na planilha — tente uma palavra só (ex.: "prime").</span>';return}
   const un=document.getElementById('fi-un').value;
   const f=fatorUn(p.unidade,un);
   if(f==null){hint.innerHTML=`<span style="color:var(--amber)">Planilha está em ${esc(p.unidade)} e o item é contado em ${esc(un)} — digite o preço por ${esc(un)} acima.</span>`;return}
