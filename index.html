@@ -1608,7 +1608,7 @@ function openItemHist(id){
 // Se o item está ligado a um insumo da planilha (mep_precos, sincronizado pelo n8n), o preço da planilha vale.
 const fmtR=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const fmtRc=n=>n>=10000?'R$ '+(n/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':fmtR(n).replace(/,\d\d$/,'');
-const normUn=u=>{u=String(u||'').trim().toLowerCase();return({und:'un',unid:'un',unidade:'un',lt:'l',litro:'l',kilo:'kg',quilo:'kg'})[u]||u};
+const normUn=u=>{u=String(u||'').trim().toLowerCase();return({und:'un',unid:'un',uni:'un',unidade:'un','maço':'un',maco:'un',bandeja:'un',bdj:'un',lt:'l',litro:'l',kilo:'kg',quilo:'kg'})[u]||u};
 // fator para converter preço "por unidade da planilha" em "por unidade do item"
 function fatorUn(dePlanilha,doItem){
   const a=normUn(dePlanilha),b=normUn(doItem);
@@ -1617,6 +1617,8 @@ function fatorUn(dePlanilha,doItem){
   if(a==='kg'&&b==='g')return 0.001;
   if(a==='ml'&&b==='l')return 1000;
   if(a==='l'&&b==='ml')return 0.001;
+  if(a==='un'&&b==='dz')return 12;   // planilha por unidade, item contado em dúzia
+  if(a==='dz'&&b==='un')return 1/12;
   return null; // unidades diferentes (ex.: planilha em kg, item contado em un) → não converte
 }
 const precoPlanilha=nome=>{const n=String(nome||'').trim().toLowerCase();return n?(S.precos||[]).find(p=>p.insumo.trim().toLowerCase()===n):null};
