@@ -1,0 +1,4 @@
+-- Sincronização diária do Excel de fichas (função sync-excel). Aplicada pelo Claude em 12/12/2026.
+-- Tabelas: mep_excel_config (link + colunas), mep_excel_abas (todas as abas em jsonb),
+-- privado.mep_cron (chave do agendamento) e função public.mep_confere_cron.
+-- Agendamento: cron 'mep-sync-excel' às 09:17 UTC (06:17 em Brasília) chama a função via pg_net.

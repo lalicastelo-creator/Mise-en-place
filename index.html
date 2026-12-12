@@ -283,6 +283,15 @@ select.finput{cursor:pointer}
       <button class="copy-btn" style="padding:12px;font-size:14px;margin-top:8px" onclick="sairLogin()">🔒 Sair (pedir senha de novo)</button>
     </div>
 
+    <div class="cfg-title">📊 Planilha de fichas (Excel)</div>
+    <div class="card" style="font-size:13px;color:var(--text2);line-height:1.6">
+      <div class="field" style="margin-bottom:8px"><label>Link de compartilhamento do OneDrive</label>
+        <input class="finput" id="xl-link" placeholder="https://1drv.ms/x/..." autocomplete="off"></div>
+      <div class="hint">No OneDrive: Compartilhar → "Qualquer pessoa com o link pode <strong>exibir</strong>" → Copiar link. O app lê os preços e as fichas todo dia de manhã.</div>
+      <div id="xl-status" style="margin-top:8px"></div>
+      <button class="copy-btn" style="padding:12px;font-size:14px;margin-top:10px" id="xl-btn" onclick="syncExcel()">Salvar e atualizar agora</button>
+    </div>
+
     <div class="cfg-title">Dados</div>
     <div class="cfg-item" onclick="exportData()">
       <div><div class="cfg-item-name">Exportar backup</div><div class="cfg-item-sub">Baixa um arquivo com tudo</div></div><div>📤</div>
@@ -921,7 +930,7 @@ function showPage(name){
   if(name==='estoque'){wrap.innerHTML=`<button class="top-action" onclick="openAddItem()">+ Itens</button>`;renderEstoque()}
   else if(name==='receitas'){wrap.innerHTML=`<button class="top-action" onclick="openRecSheet()">+ Receita</button>`;renderReceitas()}
   else if(name==='lista'){wrap.innerHTML=`<button class="top-action" onclick="openSheetHist()">📋 Histórico</button>`;renderLista()}
-  else if(name==='configs'){renderConfigs()}
+  else if(name==='configs'){renderConfigs();loadExcelCfg()}
 }
 function goLista(){showPage('lista')}
 function rerenderAll(){
@@ -1640,6 +1649,39 @@ function precoDaPlanilha(){
   if(f==null){hint.innerHTML=`<span style="color:var(--amber)">Planilha está em ${esc(p.unidade)} e o item é contado em ${esc(un)} — digite o preço por ${esc(un)} acima.</span>`;return}
   document.getElementById('fi-pun').value=Math.round(+p.preco*f*10000)/10000;precoDe('un');
   hint.innerHTML=`✓ Planilha: ${fmtR(p.preco)}/${esc(p.unidade||un)} · atualizado ${fmtD(p.atualizado_em)}`;
+}
+
+// ════════════ SINCRONIZAÇÃO COM O EXCEL (função sync-excel no Supabase) ════════════
+async function loadExcelCfg(){
+  const st=document.getElementById('xl-status');if(!st||!TOKEN)return;
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/mep_excel_config?id=eq.1&select=*',{headers:sbHeaders()});
+    const [c]=r.ok?await r.json():[];if(!c)return;
+    const inp=document.getElementById('xl-link');if(!inp.value)inp.value=c.link||'';
+    mostraStatusExcel(c);
+  }catch{}
+}
+function mostraStatusExcel(c){
+  const st=document.getElementById('xl-status');if(!st)return;
+  if(!c.ultima_sync){st.innerHTML='Ainda não sincronizado.';return}
+  const ok=String(c.ultimo_status||'').startsWith('OK');
+  st.innerHTML=`${ok?'🟢':'🔴'} ${esc(c.ultimo_status)}<br><span class="hrow-sub">${new Date(c.ultima_sync).toLocaleString('pt-BR')}</span>`;
+}
+async function syncExcel(){
+  if(!TOKEN){toast('Entre com sua senha primeiro');return}
+  const link=document.getElementById('xl-link').value.trim();
+  if(!/^https:\/\//.test(link)){toast('Cole o link do OneDrive');return}
+  const btn=document.getElementById('xl-btn');btn.disabled=true;btn.textContent='Lendo a planilha...';
+  try{
+    const r1=await fetch(SB_URL+'/rest/v1/mep_excel_config?id=eq.1',{method:'PATCH',headers:sbHeaders({Prefer:'return=minimal'}),body:JSON.stringify({link})});
+    if(!r1.ok)throw new Error('não salvou o link');
+    const r=await fetch(SB_URL+'/functions/v1/sync-excel',{method:'POST',headers:sbHeaders(),body:'{}'});
+    const j=await r.json();
+    toast(j.ok?'Planilha lida ✓':'Erro: '+(j.erro||r.status));
+    await loadExcelCfg();
+    if(j.ok)pullAll(true);
+  }catch(e){toast('Sem conexão ou erro: '+e.message)}
+  btn.disabled=false;btn.textContent='Salvar e atualizar agora';
 }
 
 // ════════════ CONSUMO MÉDIO (pelas listas enviadas) ════════════
