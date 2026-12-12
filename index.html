@@ -294,6 +294,7 @@ select.finput{cursor:pointer}
       <button class="copy-btn" style="padding:12px;font-size:14px;margin-top:8px" onclick="sairLogin()">🔒 Sair (pedir senha de novo)</button>
     </div>
 
+    <div id="xl-wrap">
     <div class="cfg-title">📊 Planilha de fichas (Excel)</div>
     <div class="card" style="font-size:13px;color:var(--text2);line-height:1.6">
       <div class="field" style="margin-bottom:8px"><label>Link de compartilhamento do OneDrive</label>
@@ -304,6 +305,7 @@ select.finput{cursor:pointer}
       <input type="file" id="xl-file" accept=".xlsx,.xlsm,.xls" style="display:none" onchange="importExcel(event)">
       <div class="hint" style="margin-top:6px">Escolha o "FICHAS TECNICAS COZINHA" do OneDrive. Faça isso sempre que atualizar preços ou lançar notas.</div>
       <button class="copy-btn" style="padding:10px;font-size:13px;margin-top:10px;background:var(--s3);color:var(--text2)" id="xl-btn" onclick="syncExcel()">Salvar link e tentar atualizar pelo link</button>
+    </div>
     </div>
 
     <div class="cfg-title">Dados</div>
@@ -984,7 +986,7 @@ function showPage(name){
   if(name==='estoque'){wrap.innerHTML=`<button class="top-action" onclick="openAddItem()">+ Itens</button>`;renderEstoque()}
   else if(name==='receitas'){wrap.innerHTML=`<button class="top-action" onclick="openRecSheet()">+ Receita</button>`;renderReceitas()}
   else if(name==='lista'){wrap.innerHTML=`<button class="top-action" onclick="openSheetHist()">📋 Histórico</button>`;renderLista()}
-  else if(name==='configs'){renderConfigs();loadExcelCfg()}
+  else if(name==='configs'){renderConfigs();const sou=EU&&EU.pessoa==='L';document.getElementById('xl-wrap').style.display=sou?'':'none';if(sou)loadExcelCfg()}
 }
 function goLista(){showPage('lista')}
 function rerenderAll(){
