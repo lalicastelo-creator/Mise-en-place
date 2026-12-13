@@ -233,6 +233,7 @@ select.finput{cursor:pointer}
     <div id="lg-erro" style="color:var(--red);font-size:13px;margin-top:8px;display:none"></div>
     <button class="btn-sheet-ok" id="lg-btn" style="width:100%;margin-top:14px" onclick="fazerLogin()">Entrar</button>
     <button id="lg-troca" style="width:100%;margin-top:10px;background:none;border:none;color:var(--green2);font-size:13px;cursor:pointer" onclick="trocaModo()">Ainda não tenho conta: criar conta</button>
+    <button class="inst-btn" onclick="instalarApp()" style="width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1px dashed var(--green2);background:none;color:var(--green2);font-size:14px;font-weight:600;cursor:pointer">📲 Instalar app no celular</button>
   </div>
   <div class="card" style="width:100%;max-width:360px;display:none" id="lg-passo2">
     <div style="font-size:20px;font-weight:700;color:var(--cream);margin-bottom:4px">Quase lá! 👋</div>
@@ -330,6 +331,7 @@ select.finput{cursor:pointer}
       Banco de dados na nuvem · Compra por embalagem · Funciona offline.
     </div>
     <button class="copy-btn" style="margin-top:12px" onclick="abrirAviso()">🚀 Próxima atualização</button>
+    <button class="inst-btn" onclick="instalarApp()" style="width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px dashed var(--green2);background:none;color:var(--green2);font-size:14px;font-weight:600;cursor:pointer">📲 Instalar app no celular</button>
   </div>
 
 </div>
@@ -641,6 +643,16 @@ select.finput{cursor:pointer}
 </div>
 </div>
 
+<!-- COMO INSTALAR (iPhone / navegador sem instalação automática) -->
+<div class="overlay" id="sheet-inst" style="z-index:10000">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">📲 Instalar o Mise en Place</div>
+  <div id="inst-body" style="font-size:15px;color:var(--text);line-height:1.7"></div>
+  <div class="sheet-footer"><button class="btn-sheet-ok" style="flex:1" onclick="closeSheet('sheet-inst')">Entendi</button></div>
+</div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -760,6 +772,39 @@ async function sairLogin(semPerguntar){
   try{await authSb.signOut()}catch{}
   TOKEN=null;USER=null;EU=null;localStorage.removeItem('mep4_eu');renderSaudacao();mostrarLogin();
 }
+// ── instalar app ──
+let promptInstalar=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e});
+const jaInstalado=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function atualizaBotoesInstalar(){document.querySelectorAll('.inst-btn').forEach(b=>b.style.display=jaInstalado()?'none':'')}
+window.addEventListener('appinstalled',()=>{promptInstalar=null;atualizaBotoesInstalar();toast('App instalado ✓')});
+async function instalarApp(){
+  if(jaInstalado()){toast('O app já está instalado ✓');return}
+  if(promptInstalar){promptInstalar.prompt();const r=await promptInstalar.userChoice.catch(()=>null);promptInstalar=null;if(r&&r.outcome==='accepted')toast('Instalando... ✓');return}
+  const ua=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const dentroDeApp=/FBAN|FBAV|Instagram|WhatsApp|Line\//i.test(ua);
+  const safari=ios&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  let h;
+  if(ios&&(!safari||dentroDeApp)){
+    h=`<p style="margin-bottom:12px">No iPhone, a instalação só funciona pelo <strong>Safari</strong>.</p>
+      <p>1. Toque nos <strong>três pontinhos</strong> ou no ícone de bússola e escolha <strong>"Abrir no Safari"</strong>.</p>
+      <p>2. No Safari, toque em <strong>Instalar app</strong> de novo.</p>
+      <div class="hint" style="margin-top:12px">Ou copie o endereço do app e cole no Safari.</div>`;
+  }else if(ios){
+    h=`<p>1. Toque no botão <strong>Compartilhar</strong> <span style="display:inline-block;border:1px solid var(--border2);border-radius:6px;padding:0 6px">⬆️</span> (embaixo, no meio da tela).</p>
+      <p>2. Role e toque em <strong>"Adicionar à Tela de Início"</strong> ➕.</p>
+      <p>3. Toque em <strong>Adicionar</strong>, no canto de cima.</p>
+      <div class="hint" style="margin-top:12px">O ícone do Mise en Place aparece na tela do iPhone e abre em tela cheia, como um app.</div>`;
+  }else{
+    h=`<p>1. Toque nos <strong>três pontinhos ⋮</strong> do navegador (no canto de cima).</p>
+      <p>2. Escolha <strong>"Instalar app"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</p>
+      <div class="hint" style="margin-top:12px">Se abriu pelo WhatsApp, primeiro toque em ⋮ → "Abrir no Chrome".</div>`;
+  }
+  document.getElementById('inst-body').innerHTML=h;
+  openSheet('sheet-inst');
+}
+
 // aviso da próxima versão: abre sozinho uma vez por aparelho; depois só pelo botão em Config
 const AVISO_KEY='mep_aviso_v55b';
 function abrirAviso(){openSheet('sheet-aviso')}
@@ -2261,7 +2306,7 @@ setInterval(()=>{if(!document.hidden){if(OUTBOX.length)flushOutbox();else pullAl
 
 document.getElementById('fi-un').addEventListener('change',()=>{updCalcPreview();precoDe('un')});
 document.getElementById('fi-emb').addEventListener('input',()=>precoDe('un'));
-popCatSels();
+popCatSels();atualizaBotoesInstalar();
 setDot(sbReady()?'busy':'err');
 showPage('estoque');
 updPendingSub();
