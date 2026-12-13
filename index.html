@@ -326,7 +326,7 @@ select.finput{cursor:pointer}
 
     <div class="cfg-title">Sobre</div>
     <div class="card" style="font-size:13px;color:var(--text2);line-height:1.7">
-      <strong style="color:var(--cream)">Mise en Place v4.4 · Caseh</strong><br>
+      <strong style="color:var(--cream)">Mise en Place v4.5 · Caseh</strong><br>
       Banco de dados na nuvem · Compra por embalagem · Funciona offline.
     </div>
   </div>
@@ -376,6 +376,14 @@ select.finput{cursor:pointer}
   <div class="field-row">
     <div class="field"><label id="fi-pun-lbl">R$ por kg</label><input class="finput" type="number" id="fi-pun" inputmode="decimal" step="0.01" min="0" placeholder="0,00" oninput="precoDe('un')"></div>
     <div class="field"><label id="fi-pemb-lbl">R$ da embalagem</label><input class="finput" type="number" id="fi-pemb" inputmode="decimal" step="0.01" min="0" placeholder="0,00" oninput="precoDe('emb')"></div>
+  </div>
+  <div class="field"><label id="fi-conv-lbl">Pede por caixa/galão, mas o preço é por kg ou L?</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:13px;color:var(--text2);white-space:nowrap" id="fi-conv-pre">1 un tem ≈</span>
+      <input class="finput" type="number" id="fi-conv" inputmode="decimal" step="0.1" min="0" placeholder="ex.: 15" style="flex:1" oninput="updPrecoLabels();precoDe('un');precoDaPlanilha()">
+      <select class="finput" id="fi-convun" style="width:90px" onchange="updPrecoLabels();precoDe('un');precoDaPlanilha()"><option value="">—</option><option value="kg">kg</option><option value="L">L</option></select>
+    </div>
+    <div class="hint">Ex.: costela em cx → 1 cx ≈ 15 kg (média). Azeite em galão → 1 galão = 5 L. Na contagem você pode digitar o peso real.</div>
   </div>
   <div class="field"><label>Puxar preço da planilha de fichas (opcional)</label>
     <input class="finput" id="fi-insumo" list="dl-insumos" placeholder="Nome do insumo no Excel" autocomplete="off" oninput="precoDaPlanilha()">
@@ -925,7 +933,7 @@ function salvaSnapshot(){
   if(!S.items.length)return;
   const row={id:semanaDe(new Date()),atualizado_em:new Date().toISOString(),
     itens:S.items.map(i=>({id:i.id,nome:i.nome,categoria:i.categoria,unidade:i.unidade,
-      atual:+i.atual||0,minimo:+i.minimo||0,contado_em:i.contado_em||null,preco_un:precoUn(i)}))};
+      atual:+i.atual||0,minimo:+i.minimo||0,contado_em:i.contado_em||null,preco_un:precoUn(i),peso:temConv(i)?qtdBase(i):null,valor:valorItem(i)}))};
   upsertLocal(S.contagens,row);
   S.contagens.sort((a,b)=>b.id.localeCompare(a.id));
   saveCache();enqueue({table:'mep_contagens',op:'upsert',row});
@@ -1057,11 +1065,22 @@ function itemRowHtml(item){
         <input type="number" inputmode="decimal" class="qty-input" value="${item.atual}" min="0" step="${stepFor(item.unidade)}" id="qi-${item.id}" onchange="updAtu('${item.id}',this.value)">
         <button class="step-btn" onclick="bumpAtu('${item.id}',1)">+</button>
       </div>
+      ${temConv(item)?`<button class="icon-btn" style="width:auto;padding:0 10px;font-size:12px" onclick="pedePeso('${item.id}')">⚖️ ${esc(item.conv_un)}</button>`:''}
       <div id="pb-${item.id}">${lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(item.unidade)}</div>`:''}</div>
     </div>
   </div>`;
 }
 function setF(f){curFilter=f;renderEstoque()}
+function pedePeso(id){
+  const it=S.items.find(i=>i.id===id);if(!it)return;
+  const v=prompt(`Total de ${it.nome} em ${it.conv_un} (${nf(+it.atual||0)} ${it.unidade}):`,+it.peso_real>0?it.peso_real:'');
+  if(v===null)return;
+  const n=parseFloat(String(v).replace(',','.'));
+  it.peso_real=n>0?n:null;it.contado_em=new Date().toISOString();
+  salvaItem({...it});agendaSnapshot();
+  const ml=document.getElementById('ml-'+id);if(ml)ml.innerHTML=moneyLine(it);
+  updValorStat();
+}
 function bumpAtu(id,dir){
   const it=S.items.find(i=>i.id===id);if(!it)return;
   const passo=stepFor(it.unidade);
@@ -1073,6 +1092,7 @@ function updAtu(id,val){
   const it=S.items.find(i=>i.id===id);if(!it)return;
   it.atual=parseFloat(val)||0;
   it.contado_em=new Date().toISOString();
+  if(temConv(it))it.peso_real=null; // mudou a quantidade de caixas: peso anterior não vale
   salvaItem({...it});agendaSnapshot();
   const compra=calcCompra(it),lw=compra>0;
   const st=document.getElementById('st-'+id);
@@ -1101,7 +1121,7 @@ function dupItem(id){
 function openAddItem(){
   editItemId=null;
   document.getElementById('sheet-item-title').innerHTML=`Novo item <button style="float:right;background:var(--s3);border:1px solid var(--border);color:var(--green);border-radius:8px;padding:6px 12px;font-size:12px;font-family:Syne,sans-serif;font-weight:700;cursor:pointer" onclick="closeSheet('sheet-item');openBulk()">📋 Colar vários</button>`;
-  ['fi-nome','fi-obs','fi-min','fi-emb','fi-atu','fi-marca','fi-embd','fi-subst','fi-pun','fi-pemb','fi-insumo'].forEach(id=>document.getElementById(id).value='');
+  ['fi-nome','fi-obs','fi-min','fi-emb','fi-atu','fi-marca','fi-embd','fi-subst','fi-pun','fi-pemb','fi-insumo','fi-conv','fi-convun'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('fi-cot-wrap').innerHTML='';
   popCatSels();applyCatDefaults();popInsumos();precoDaPlanilha();
   openSheet('sheet-item');
@@ -1145,6 +1165,9 @@ function openEditItem(id){
   document.getElementById('fi-embd').value=it.emb_desc||'';
   document.getElementById('fi-subst').value=it.substitutos||'';
   document.getElementById('fi-insumo').value=it.insumo_ft||'';
+  document.getElementById('fi-conv').value=+it.conv>0?it.conv:'';
+  document.getElementById('fi-convun').value=it.conv_un||'';
+  updPrecoLabels();
   document.getElementById('fi-pun').value=it.preco_un!=null?Math.round(it.preco_un*100)/100:'';
   precoDe('un');
   popInsumos();precoDaPlanilha();
@@ -1170,8 +1193,12 @@ function saveItem(){
     emb_desc:document.getElementById('fi-embd').value.trim(),
     substitutos:document.getElementById('fi-subst').value.trim(),
     insumo_ft:document.getElementById('fi-insumo').value.trim(),
-    preco_un:(()=>{const v=parseFloat(document.getElementById('fi-pun').value);return v>0?Math.round(v*10000)/10000:null})()
+    preco_un:(()=>{const v=parseFloat(document.getElementById('fi-pun').value);return v>0?Math.round(v*10000)/10000:null})(),
+    conv:formConv()?formConv().c:null,
+    conv_un:formConv()?formConv().u:'',
+    peso_real:base?(base.peso_real??null):null
   };
+  if(base&&(+base.atual!==row.atual||+base.conv!==+row.conv))row.peso_real=null; // contagem mudou: peso antigo não vale mais
   row.preco_em=(base&&+base.preco_un===+row.preco_un)?(base.preco_em||null):(row.preco_un!=null?new Date().toISOString():null);
   salvaItem(row);
   if(!base||+base.atual!==row.atual)agendaSnapshot();
@@ -1285,6 +1312,11 @@ function renderRapido(){
         <button class="frac-btn" onclick="rapidFrac(.5)">½</button>
         <button class="frac-btn" onclick="rapidFrac(.75)">¾</button>
       </div><div class="hint" style="margin:-12px 0 14px;text-align:center">Pacote aberto? Toque na fração que sobrou.</div>`:''}
+      ${temConv(it)?`<div style="margin:-4px 0 16px;text-align:center">
+        <div class="hint" style="margin-bottom:6px">⚖️ Total em ${esc(it.conv_un)} (somando as etiquetas) — opcional</div>
+        <input type="number" inputmode="decimal" class="finput" id="rapid-peso" style="max-width:180px;text-align:center;font-size:20px;margin:0 auto" placeholder="≈ ${nf(Math.round((+it.atual||0)*it.conv*10)/10)}" value="${+it.peso_real>0?it.peso_real:''}" onkeydown="if(event.key==='Enter')rapidNext()">
+        <div class="hint" style="margin-top:4px">Se deixar vazio, conta ${nf(it.conv)} ${esc(it.conv_un)} por ${esc(it.unidade)}.</div>
+      </div>`:''}
       ${it.marca||it.emb_desc?`<div class="rapid-min" style="margin-top:-6px">${esc([it.marca,it.emb_desc].filter(Boolean).join(' · '))}</div>`:''}
       <div class="rapid-btns">
         <button class="rapid-next" onclick="rapidNext()">Confirmar →</button>
@@ -1308,7 +1340,9 @@ function rapidNext(){
   const val=parseFloat(document.getElementById('rapid-inp')?.value)||0;
   const it=rapidItems[rapidIdx];
   const orig=S.items.find(i=>i.id===it.id);
-  if(orig){orig.atual=val;it.atual=val;orig.contado_em=new Date().toISOString();salvaItem({...orig});agendaSnapshot()}
+  if(orig){orig.atual=val;it.atual=val;orig.contado_em=new Date().toISOString();
+    if(temConv(orig)){const pk=parseFloat(document.getElementById('rapid-peso')?.value);orig.peso_real=pk>0?pk:null;it.peso_real=orig.peso_real}
+    salvaItem({...orig});agendaSnapshot()}
   rapidIdx++;renderRapido();
 }
 function rapidSkip(){rapidIdx++;renderRapido()}
@@ -1321,7 +1355,7 @@ function montaLista(){
     qty:listaQtyOverride['a'+i.id]||nf(calcCompra(i))+' '+i.unidade,
     obs:listaObsOverride['a'+i.id]??(i.obs||''),manual:false,
     marca:i.marca||'',
-    valor:(()=>{const p=precoUn(i);if(p==null)return null;const q=parseFloat(String(listaQtyOverride['a'+i.id]||calcCompra(i)).replace(',','.'));return isNaN(q)?null:Math.round(q*p*100)/100})()
+    valor:(()=>{const p=precoUn(i);if(p==null)return null;const q=parseFloat(String(listaQtyOverride['a'+i.id]||calcCompra(i)).replace(',','.'));return isNaN(q)?null:Math.round(q*(temConv(i)?+i.conv:1)*p*100)/100})()
   }));
   const extras=S.extras.map(x=>({id:x.id,nome:x.nome,cat:x.categoria,qty:x.qtd||'?',obs:x.obs||'',manual:true}));
   return [...auto,...extras];
@@ -1623,15 +1657,22 @@ function fatorUn(dePlanilha,doItem){
   return null; // unidades diferentes (ex.: planilha em kg, item contado em un) → não converte
 }
 const precoPlanilha=nome=>{const n=String(nome||'').trim().toLowerCase();return n?(S.precos||[]).find(p=>p.insumo.trim().toLowerCase()===n):null};
+// Itens pedidos por caixa/galão mas com preço por kg/L: conv = quanto vem em 1 unidade (média),
+// peso_real = total pesado na contagem. A unidade do preço passa a ser conv_un.
+const temConv=it=>+it.conv>0&&!!it.conv_un;
+const unPreco=it=>temConv(it)?it.conv_un:it.unidade;
+const qtdBase=it=>temConv(it)?(+it.peso_real>0?+it.peso_real:(+it.atual||0)*it.conv):(+it.atual||0);
 function precoUn(it){
   const p=precoPlanilha(it.insumo_ft);
-  if(p&&+p.preco>0){const f=fatorUn(p.unidade,it.unidade);if(f!=null)return Math.round(+p.preco*f*10000)/10000}
+  if(p&&+p.preco>0){const f=fatorUn(p.unidade,unPreco(it));if(f!=null)return Math.round(+p.preco*f*10000)/10000}
   return +it.preco_un>0?+it.preco_un:null;
 }
-const valorItem=it=>{const p=precoUn(it);return p==null?null:(+it.atual||0)*p};
+const valorItem=it=>{const p=precoUn(it);return p==null?null:qtdBase(it)*p};
 function moneyLine(it){
-  const p=precoUn(it);if(p==null)return '';
-  return `${fmtR(p)}/${esc(it.unidade)} · em estoque ${fmtR(valorItem(it))}`;
+  const p=precoUn(it);
+  const peso=temConv(it)?`${nf(Math.round(qtdBase(it)*10)/10)} ${esc(it.conv_un)}${+it.peso_real>0?'':' (estimado)'} · `:'';
+  if(p==null)return peso?peso+'sem preço':'';
+  return `${peso}${fmtR(p)}/${esc(unPreco(it))} · em estoque ${fmtR(valorItem(it))}`;
 }
 function totalEstoque(){
   let total=0,semPreco=0;
@@ -1645,7 +1686,7 @@ function updValorStat(){
 }
 function valorSnap(snap){
   let total=0,semPreco=0;
-  (snap.itens||[]).forEach(i=>{if(+i.preco_un>0)total+=(+i.atual||0)*i.preco_un;else semPreco++});
+  (snap.itens||[]).forEach(i=>{if(i.valor!=null)total+=+i.valor;else if(+i.preco_un>0)total+=(+i.atual||0)*i.preco_un;else semPreco++});
   return {total,semPreco};
 }
 function openValor(){
@@ -1665,7 +1706,7 @@ function openValor(){
   }
   if(top.length){
     h+=`<div class="sec-sub">Onde está o dinheiro (top 10)</div>`;
-    top.forEach(({i,v})=>{h+=`<div class="hrow" onclick="closeSheet('sheet-valor');openEditItem('${i.id}')"><div><div class="hrow-nome">${esc(i.nome)}</div><div class="hrow-sub">${nf(+i.atual||0)} ${esc(i.unidade)} × ${fmtR(precoUn(i))}</div></div><div class="hrow-qty">${fmtR(v)}</div></div>`});
+    top.forEach(({i,v})=>{h+=`<div class="hrow" onclick="closeSheet('sheet-valor');openEditItem('${i.id}')"><div><div class="hrow-nome">${esc(i.nome)}</div><div class="hrow-sub">${temConv(i)?nf(+i.atual||0)+' '+esc(i.unidade)+' = ':''}${nf(Math.round(qtdBase(i)*10)/10)} ${esc(unPreco(i))} × ${fmtR(precoUn(i))}</div></div><div class="hrow-qty">${fmtR(v)}</div></div>`});
   }
   if(sem.length){
     h+=`<div class="sec-sub">Sem preço (${sem.length}) — toque para cadastrar</div>`;
@@ -1682,14 +1723,21 @@ function prevBoxHtml(lista){
 }
 
 // ── formulário: preço por unidade ⇄ preço da embalagem ──
+function formConv(){
+  const c=parseFloat(document.getElementById('fi-conv').value),u=document.getElementById('fi-convun').value;
+  return c>0&&u?{c,u}:null;
+}
 function updPrecoLabels(){
   const un=document.getElementById('fi-un').value;
   const emb=parseFloat(document.getElementById('fi-emb').value)||1;
-  document.getElementById('fi-pun-lbl').textContent='R$ por '+un;
-  document.getElementById('fi-pemb-lbl').textContent='R$ da embalagem ('+nf(emb)+' '+un+')';
+  const cv=formConv();
+  document.getElementById('fi-conv-pre').textContent='1 '+un+' tem ≈';
+  document.getElementById('fi-pun-lbl').textContent='R$ por '+(cv?cv.u:un);
+  document.getElementById('fi-pemb-lbl').textContent='R$ da embalagem ('+nf(emb)+' '+un+(cv?' ≈ '+nf(emb*cv.c)+' '+cv.u:'')+')';
 }
 function precoDe(origem){
-  const emb=parseFloat(document.getElementById('fi-emb').value)||1;
+  const cv=formConv();
+  const emb=(parseFloat(document.getElementById('fi-emb').value)||1)*(cv?cv.c:1);
   const pun=document.getElementById('fi-pun'),pemb=document.getElementById('fi-pemb');
   if(origem==='un'){const v=parseFloat(pun.value);pemb.value=v>0?Math.round(v*emb*100)/100:''}
   else{const v=parseFloat(pemb.value);pun.value=v>0?Math.round(v/emb*10000)/10000:''}
@@ -1714,9 +1762,10 @@ function precoDaPlanilha(){
   if(!nome.trim()){hint.textContent=(S.precos||[]).length?'':'A planilha ainda não está ligada ao app (n8n). Por enquanto, digite o preço acima.';return}
   const p=precoPlanilha(nome);
   if(!p){hint.innerHTML=document.getElementById('fi-insumo-sug').innerHTML?'Toque no insumo certo acima 👆':'<span style="color:var(--amber)">Não achei esse nome na planilha — tente uma palavra só (ex.: "prime").</span>';return}
-  const un=document.getElementById('fi-un').value;
+  const cv=formConv();
+  const un=cv?cv.u:document.getElementById('fi-un').value;
   const f=fatorUn(p.unidade,un);
-  if(f==null){hint.innerHTML=`<span style="color:var(--amber)">Planilha está em ${esc(p.unidade)} e o item é contado em ${esc(un)} — digite o preço por ${esc(un)} acima.</span>`;return}
+  if(f==null){hint.innerHTML=`<span style="color:var(--amber)">Planilha está em ${esc(p.unidade)} e o item é contado em ${esc(un)}. Se você pede em ${esc(un)} mas o preço é por ${esc(p.unidade)}, preencha "1 ${esc(un)} tem ≈ ... ${esc(normUn(p.unidade)==='l'?'L':normUn(p.unidade))}" logo acima.</span>`;return}
   document.getElementById('fi-pun').value=Math.round(+p.preco*f*10000)/10000;precoDe('un');
   hint.innerHTML=`✓ Planilha: ${fmtR(p.preco)}/${esc(p.unidade||un)} · atualizado ${fmtD(p.atualizado_em)}`;
 }
@@ -1913,7 +1962,7 @@ function renderCotItem(){
   const atual=precoUn(it);
   const melhor=cots.length?+cots[0].preco_un:null;
   let h=`<div class="sec-sub">Cotações de outros fornecedores</div>`;
-  if(atual!=null)h+=`<div class="cot-row"><div><strong>Atual</strong>${catById(it.categoria).fornecedor?' · '+esc(catById(it.categoria).fornecedor):''}<div class="hrow-sub">${esc([it.marca,it.emb_desc].filter(Boolean).join(' · '))}</div></div><div>${fmtR(atual)}/${esc(it.unidade)}</div></div>`;
+  if(atual!=null)h+=`<div class="cot-row"><div><strong>Atual</strong>${catById(it.categoria).fornecedor?' · '+esc(catById(it.categoria).fornecedor):''}<div class="hrow-sub">${esc([it.marca,it.emb_desc].filter(Boolean).join(' · '))}</div></div><div>${fmtR(atual)}/${esc(unPreco(it))}</div></div>`;
   cots.forEach((c,ix)=>{
     const dif=atual&&+c.preco_un?Math.round((c.preco_un/atual-1)*100):null;
     h+=`<div class="cot-row ${ix===0&&(atual==null||melhor<atual)?'best':''}">
@@ -1929,8 +1978,8 @@ function openCotSheet(){
   const it=S.items.find(i=>i.id===editItemId);if(!it)return;
   document.getElementById('cot-title').textContent='Cotação — '+it.nome;
   ['fq-forn','fq-marca','fq-embd','fq-preco','fq-obs'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('fq-qtd').value=+it.embalagem||1;
-  document.getElementById('fq-qtd-lbl').textContent=`Quantos ${it.unidade} vêm nela`;
+  document.getElementById('fq-qtd').value=(+it.embalagem||1)*(temConv(it)?+it.conv:1);
+  document.getElementById('fq-qtd-lbl').textContent=`Quantos ${unPreco(it)} vêm nela`;
   const forns=new Set([...S.cats.map(c=>c.fornecedor),...(S.cotacoes||[]).map(c=>c.fornecedor)].filter(Boolean));
   document.getElementById('dl-forns').innerHTML=[...forns].map(f=>`<option value="${esc(f)}">`).join('');
   updCotPrev();
@@ -1943,7 +1992,7 @@ function updCotPrev(){
   if(!(p>0&&q>0)){box.style.display='none';return}
   const pu=p/q,atual=precoUn(it);
   box.style.display='block';
-  box.innerHTML=`= <strong>${fmtR(pu)}/${esc(it.unidade)}</strong>`+(atual?` · atual ${fmtR(atual)}/${esc(it.unidade)} (${pu<atual?'':'+'}${Math.round((pu/atual-1)*100)}%)`:'');
+  box.innerHTML=`= <strong>${fmtR(pu)}/${esc(unPreco(it))}</strong>`+(atual?` · atual ${fmtR(atual)}/${esc(unPreco(it))} (${pu<atual?'':'+'}${Math.round((pu/atual-1)*100)}%)`:'');
 }
 function saveCot(){
   const it=S.items.find(i=>i.id===editItemId);if(!it)return;
