@@ -329,6 +329,7 @@ select.finput{cursor:pointer}
       <strong style="color:var(--cream)">Mise en Place v4.5 · Caseh</strong><br>
       Banco de dados na nuvem · Compra por embalagem · Funciona offline.
     </div>
+    <button class="copy-btn" style="margin-top:12px" onclick="abrirAviso()">🚀 Próxima atualização</button>
   </div>
 
 </div>
@@ -625,6 +626,21 @@ select.finput{cursor:pointer}
 </div>
 </div>
 
+<!-- AVISO: PRÓXIMA ATUALIZAÇÃO -->
+<div class="overlay" id="sheet-aviso">
+<div class="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">🚀 Próxima atualização · v5.5</div>
+  <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:14px">Em desenvolvimento. Novos recursos previstos para a versão 5.5:</div>
+  <div class="cot-row" style="align-items:flex-start;padding:12px 14px;margin-bottom:10px"><div style="font-size:26px;line-height:1">📖</div><div style="flex:1"><strong style="color:var(--cream)">Caderno de receitas</strong><div style="margin-top:4px;line-height:1.5;font-size:13px;color:var(--text2)">Receitas de produção da casa disponíveis no app, para consulta durante o preparo.</div></div></div>
+  <div class="cot-row" style="align-items:flex-start;padding:12px 14px;margin-bottom:10px"><div style="font-size:26px;line-height:1">🍽️</div><div style="flex:1"><strong style="color:var(--cream)">Contagem de pratos do cardápio</strong><div style="margin-top:4px;line-height:1.5;font-size:13px;color:var(--text2)">Registro das porções prontas de cada prato — parmegianas, filé alemão, cestinhas de pães e demais itens — no mesmo formato da contagem de insumos.</div></div></div>
+  <div class="hint" style="margin:6px 0 4px">Esta versão continua funcionando normalmente até a atualização.</div>
+  <div class="sheet-footer">
+    <button class="btn-sheet-ok" style="flex:1" onclick="fecharAviso()">OK</button>
+  </div>
+</div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -722,7 +738,7 @@ async function verificarMembro(){
     if(!m){passoLogin(2);return false}
     EU=m;localStorage.setItem('mep4_eu',JSON.stringify(m));
   }catch{if(!EU){passoLogin(2);return false}} // sem internet: usa quem já estava salvo
-  passoLogin(0);renderSaudacao();
+  passoLogin(0);renderSaudacao();avisoSeNovo();
   toast(saudacao()+', '+EU.nome+'!');
   flushOutbox().then(()=>pullAll(true));
   return true;
@@ -744,6 +760,11 @@ async function sairLogin(semPerguntar){
   try{await authSb.signOut()}catch{}
   TOKEN=null;USER=null;EU=null;localStorage.removeItem('mep4_eu');renderSaudacao();mostrarLogin();
 }
+// aviso da próxima versão: abre sozinho uma vez por aparelho; depois só pelo botão em Config
+const AVISO_KEY='mep_aviso_v55';
+function abrirAviso(){openSheet('sheet-aviso')}
+function fecharAviso(){try{localStorage.setItem(AVISO_KEY,'1')}catch{}closeSheet('sheet-aviso')}
+function avisoSeNovo(){let visto=false;try{visto=!!localStorage.getItem(AVISO_KEY)}catch{}if(!visto)setTimeout(()=>{abrirAviso();try{localStorage.setItem(AVISO_KEY,'1')}catch{}},700)}
 function saudacao(){const h=new Date().getHours();return h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
 function renderSaudacao(){
   const el=document.getElementById('saudacao');if(!el)return;
