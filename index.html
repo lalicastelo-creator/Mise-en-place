@@ -47,6 +47,8 @@ body{font-family:'Syne',sans-serif;color:var(--text);overscroll-behavior:none}
 .bottom-nav{height:var(--bottom-nav);padding-bottom:env(safe-area-inset-bottom);background:var(--s1);border-top:1px solid var(--border);display:flex;flex-shrink:0;z-index:10}
 .nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;border:none;background:none;color:var(--text3);padding:8px 2px}
 .nav-btn.active{color:var(--green)}
+.setor-tag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:8px;background:var(--s3);color:var(--text2);white-space:nowrap}
+.pedir-inp{width:74px;padding:7px 8px;border-radius:9px;background:var(--s2);color:var(--text);border:1px solid var(--border2);font-size:14px;text-align:center}
 .nav-btn .nb-icon{font-size:21px;line-height:1}
 .nav-btn .nb-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.4px;text-transform:uppercase}
 
@@ -239,7 +241,8 @@ select.finput{cursor:pointer}
     <div style="font-size:20px;font-weight:700;color:var(--cream);margin-bottom:4px">Quase lá! 👋</div>
     <div class="hint" style="margin-bottom:4px">Digite o código de acesso e diga quem você é.</div>
     <input id="lg-cod" placeholder="Código de acesso" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;background:var(--s2);color:var(--text);border:1px solid var(--border2);font-size:15px;margin-top:10px;text-transform:uppercase">
-    <select id="lg-quem" style="width:100%;padding:12px;border-radius:10px;background:var(--s2);color:var(--text);border:1px solid var(--border2);font-size:15px;margin-top:10px"><option value="L">Sou a Larissa</option><option value="G">Sou o Giovani</option></select>
+    <select id="lg-quem" style="width:100%;padding:12px;border-radius:10px;background:var(--s2);color:var(--text);border:1px solid var(--border2);font-size:15px;margin-top:10px"><option value="L">Sou a Larissa</option><option value="G">Sou o Giovani</option><option value="B">Sou do Bar</option><option value="M">Sou da Gerência</option></select>
+    <input id="lg-nome" placeholder="Seu nome" autocomplete="name" style="display:none;width:100%;padding:12px;border-radius:10px;background:var(--s2);color:var(--text);border:1px solid var(--border2);font-size:15px;margin-top:10px">
     <div id="lg-erro2" style="color:var(--red);font-size:13px;margin-top:8px;display:none"></div>
     <button class="btn-sheet-ok" id="lg-btn2" style="width:100%;margin-top:14px" onclick="entrarMembro()">Entrar no app</button>
     <button style="width:100%;margin-top:10px;background:none;border:none;color:var(--text2);font-size:13px;cursor:pointer" onclick="sairLogin(true)">Sair desta conta</button>
@@ -309,6 +312,7 @@ select.finput{cursor:pointer}
     </div>
     </div>
 
+    <div id="cfg-dados">
     <div class="cfg-title">Dados</div>
     <div class="cfg-item" onclick="exportData()">
       <div><div class="cfg-item-name">Exportar backup</div><div class="cfg-item-sub">Baixa um arquivo com tudo</div></div><div>📤</div>
@@ -320,6 +324,7 @@ select.finput{cursor:pointer}
     <div class="cfg-item" onclick="clearHist()">
       <div><div class="cfg-item-name">Apagar histórico</div><div class="cfg-item-sub">Limpa as listas antigas</div></div><div>🗑️</div>
     </div>
+    </div>
 
     <div class="cfg-title">Categorias e fornecedores</div>
     <div id="cats-list"></div>
@@ -327,7 +332,7 @@ select.finput{cursor:pointer}
 
     <div class="cfg-title">Sobre</div>
     <div class="card" style="font-size:13px;color:var(--text2);line-height:1.7">
-      <strong style="color:var(--cream)">Mise en Place v4.5 · Caseh</strong><br>
+      <strong style="color:var(--cream)">Mise en Place v4.6 · Caseh</strong><br>
       Banco de dados na nuvem · Compra por embalagem · Funciona offline.
     </div>
     <button class="copy-btn" style="margin-top:12px" onclick="abrirAviso()">🚀 Próxima atualização</button>
@@ -365,8 +370,12 @@ select.finput{cursor:pointer}
     <div class="field"><label>Embalagem</label><input class="finput" type="number" id="fi-emb" placeholder="10" inputmode="decimal" step="0.5" min="0" oninput="updCalcPreview()"></div>
     <div class="field"><label>Atual</label><input class="finput" type="number" id="fi-atu" placeholder="0" inputmode="decimal" step="0.5" min="0" oninput="updCalcPreview()"></div>
   </div>
+  <div class="field-row">
+    <div class="field" id="fi-setor-wrap"><label>Setor</label><select class="finput" id="fi-setor"><option value="cozinha">🍳 Cozinha</option><option value="bar">🍸 Bar</option><option value="gerencia">🧴 Gerência</option></select></div>
+    <div class="field"><label>Máximo</label><input class="finput" type="number" id="fi-max" placeholder="opcional" inputmode="decimal" step="0.5" min="0" oninput="updCalcPreview()"></div>
+  </div>
   <div class="hint" style="margin:-6px 0 12px">
-    <strong>Embalagem</strong> = tamanho do pacote de compra. Ex: açúcar só vem em saco de 10 kg → embalagem 10. Se pode comprar qualquer quantidade, deixe 1.
+    <strong>Embalagem</strong> = tamanho do pacote de compra. Ex: açúcar só vem em saco de 10 kg → embalagem 10. Se pode comprar qualquer quantidade, deixe 1.<br><strong>Máximo</strong> (opcional) = quando ficar abaixo do mínimo, o app sugere completar até o máximo.
   </div>
   <div class="calc-preview" id="calc-preview" style="display:none"></div>
   <div class="sec-sub">Produto que usamos</div>
@@ -681,6 +690,17 @@ function saveCache(){localStorage.setItem('mep4',JSON.stringify(S))}
 let editItemId=null,editCatId=null,editRecId=null,curFilter='all';
 let rapidIdx=0,rapidItems=[],rapidScope=null;
 let listaIgnorados=new Set(),listaQtyOverride={},listaObsOverride={};
+// ── setores: Larissa/Giovani veem tudo; Bar e Gerência só o próprio setor (o banco garante isso) ──
+const SETORES={cozinha:{nome:'Cozinha',ic:'🍳',de:'da'},bar:{nome:'Bar',ic:'🍸',de:'do'},gerencia:{nome:'Gerência',ic:'🧴',de:'da'}};
+const setorDe=i=>(i&&SETORES[i.setor])?i.setor:'cozinha';
+const meuSetor=()=>!EU?'todos':EU.pessoa==='B'?'bar':EU.pessoa==='M'?'gerencia':'todos';
+const souGestao=()=>meuSetor()==='todos';
+const pedeLivre=i=>setorDe(i)!=='cozinha';                 // bar/gerência: a pessoa decide quanto pedir
+const qtdPedir=i=>pedeLivre(i)&&i.pedido!=null&&i.pedido!==''?(+i.pedido||0):calcCompra(i);
+const doMeuPedido=i=>souGestao()?setorDe(i)==='cozinha':setorDe(i)===meuSetor();
+const setorTag=i=>souGestao()&&pedeLivre(i)?` <span class="setor-tag">${SETORES[setorDe(i)].ic} ${SETORES[setorDe(i)].nome}</span>`:'';
+const idSemana=d=>semanaDe(d)+(souGestao()?'':'-'+meuSetor());
+let curSetor='all';
 
 // ════════════ FILA DE SINCRONIZAÇÃO (funciona offline) ════════════
 function sbReady(){return SB_KEY && !SB_KEY.startsWith('COLE_')}
@@ -745,7 +765,7 @@ async function fazerLogin(){
 async function verificarMembro(){
   if(!TOKEN||!USER){passoLogin(1);return false}
   try{
-    const r=await fetch(SB_URL+'/rest/v1/mep_membros?select=pessoa,nome&user_id=eq.'+USER.id,{headers:sbHeaders()});
+    const r=await fetch(SB_URL+'/rest/v1/mep_membros?select=pessoa,nome,setor&user_id=eq.'+USER.id,{headers:sbHeaders()});
     const [m]=r.ok?await r.json():[];
     if(!m){passoLogin(2);return false}
     EU=m;localStorage.setItem('mep4_eu',JSON.stringify(m));
@@ -757,10 +777,12 @@ async function verificarMembro(){
 }
 async function entrarMembro(){
   const cod=document.getElementById('lg-cod').value.trim(),quem=document.getElementById('lg-quem').value;
+  const nome=document.getElementById('lg-nome').value.trim();
   if(!cod)return lgErro('Digite o código de acesso.','lg-erro2');
+  if((quem==='B'||quem==='M')&&!nome)return lgErro('Digite seu nome.','lg-erro2');
   const btn=document.getElementById('lg-btn2');btn.disabled=true;lgErro('','lg-erro2');
   try{
-    const r=await fetch(SB_URL+'/rest/v1/rpc/mep_entrar',{method:'POST',headers:sbHeaders(),body:JSON.stringify({p_codigo:cod,p_pessoa:quem})});
+    const r=await fetch(SB_URL+'/rest/v1/rpc/mep_entrar',{method:'POST',headers:sbHeaders(),body:JSON.stringify({p_codigo:cod,p_pessoa:quem,p_nome:nome||null})});
     const ok=r.ok&&await r.json();
     if(!ok){btn.disabled=false;return lgErro('Código errado, ou essa pessoa já tem conta.','lg-erro2')}
   }catch{btn.disabled=false;return lgErro('Sem internet. Tente de novo.','lg-erro2')}
@@ -770,7 +792,10 @@ async function entrarMembro(){
 async function sairLogin(semPerguntar){
   if(!semPerguntar&&OUTBOX.length&&!confirm('Há alterações ainda não enviadas. Elas ficam guardadas neste aparelho e sobem quando você entrar de novo. Sair mesmo assim?'))return;
   try{await authSb.signOut()}catch{}
-  TOKEN=null;USER=null;EU=null;localStorage.removeItem('mep4_eu');renderSaudacao();mostrarLogin();
+  TOKEN=null;USER=null;EU=null;localStorage.removeItem('mep4_eu');
+  // outra pessoa pode entrar neste aparelho: não deixa os dados de um setor no cache
+  S=emptyState();saveCache();OUTBOX=[];saveOutbox();rerenderAll();
+  renderSaudacao();mostrarLogin();
 }
 // ── instalar app ──
 let promptInstalar=null;
@@ -811,11 +836,20 @@ function abrirAviso(){openSheet('sheet-aviso')}
 function fecharAviso(){try{localStorage.setItem(AVISO_KEY,'1')}catch{}closeSheet('sheet-aviso')}
 function avisoSeNovo(){let visto=false;try{visto=!!localStorage.getItem(AVISO_KEY)}catch{}if(!visto)setTimeout(()=>{abrirAviso();try{localStorage.setItem(AVISO_KEY,'1')}catch{}},700)}
 function saudacao(){const h=new Date().getHours();return h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'}
+// esconde o que não é do perfil (o banco já não entrega os dados; aqui é só a tela)
+function aplicaPerfil(){
+  const g=souGestao();
+  const nr=document.getElementById('nav-receitas');if(nr)nr.style.display=g?'':'none';
+  const cd=document.getElementById('cfg-dados');if(cd)cd.style.display=g?'':'none';
+  const sw=document.getElementById('fi-setor-wrap');if(sw)sw.style.display=g?'':'none';
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='lg-quem'){const v=e.target.value;document.getElementById('lg-nome').style.display=(v==='B'||v==='M')?'block':'none'}});
 function renderSaudacao(){
   const el=document.getElementById('saudacao');if(!el)return;
   if(!EU){el.style.display='none';return}
   const h=new Date().getHours(),ic=h>=5&&h<12?'☀️':h>=12&&h<18?'🌤️':'🌙';
-  el.style.display='block';el.innerHTML=`${ic} ${saudacao()}, <strong>${esc(EU.nome)}</strong>!`;
+  el.style.display='block';el.innerHTML=`${ic} ${saudacao()}, <strong>${esc(EU.nome)}</strong>!${souGestao()?'':` <span class="setor-tag" style="font-size:12px">${SETORES[meuSetor()].ic} ${SETORES[meuSetor()].nome}</span>`}`;
+  aplicaPerfil();
 }
 
 function enqueue(op){
@@ -850,6 +884,7 @@ async function flushOutbox(){
         });
       }
       // tabela de contagens ainda não criada no banco: descarta essa foto em vez de travar a fila inteira
+      if(r.status===403){OUTBOX.shift();saveOutbox();toast('Uma alteração foi recusada (fora do seu setor)');continue}
       if(!r.ok&&!(op.table==='mep_contagens'&&r.status===404))throw new Error('HTTP '+r.status);
       OUTBOX.shift();saveOutbox();
     }
@@ -991,15 +1026,16 @@ function salvaCot(row){upsertLocal(S.cotacoes,row);saveCache();enqueue({table:'m
 // então no fim da semana ela guarda "o que tinha" naquela semana.
 function isoLocal(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function semanaDe(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return isoLocal(x)}
-const dataSemana=id=>new Date(id+'T00:00:00');
+const dataSemana=id=>new Date(String(id).slice(0,10)+'T00:00:00');
+const minhasSemanas=()=>(S.contagens||[]).filter(c=>souGestao()?c.id.length===10:c.id.endsWith('-'+meuSetor()));
 let snapTimer=null;
 function agendaSnapshot(){clearTimeout(snapTimer);snapTimer=setTimeout(salvaSnapshot,3000)}
 function salvaSnapshot(){
   clearTimeout(snapTimer);snapTimer=null;
   if(!S.items.length)return;
-  const row={id:semanaDe(new Date()),atualizado_em:new Date().toISOString(),
+  const row={id:idSemana(new Date()),atualizado_em:new Date().toISOString(),
     itens:S.items.map(i=>({id:i.id,nome:i.nome,categoria:i.categoria,unidade:i.unidade,
-      atual:+i.atual||0,minimo:+i.minimo||0,contado_em:i.contado_em||null,preco_un:precoUn(i),peso:temConv(i)?qtdBase(i):null,valor:valorItem(i)}))};
+      atual:+i.atual||0,minimo:+i.minimo||0,setor:setorDe(i),contado_em:i.contado_em||null,preco_un:precoUn(i),peso:temConv(i)?qtdBase(i):null,valor:valorItem(i)}))};
   upsertLocal(S.contagens,row);
   S.contagens.sort((a,b)=>b.id.localeCompare(a.id));
   saveCache();enqueue({table:'mep_contagens',op:'upsert',row});
@@ -1007,7 +1043,7 @@ function salvaSnapshot(){
 // depois de baixar da nuvem: cria a foto da semana se não existe, ou atualiza se alguém contou depois dela
 function confereSnapshot(){
   if(!S.items.length)return;
-  const snap=S.contagens.find(c=>c.id===semanaDe(new Date()));
+  const snap=S.contagens.find(c=>c.id===idSemana(new Date()));
   const tSnap=snap?new Date(snap.atualizado_em).getTime():0;
   if(!snap||S.items.some(i=>i.contado_em&&new Date(i.contado_em).getTime()>tSnap))agendaSnapshot();
 }
@@ -1042,10 +1078,14 @@ function catOrder(id){const c=S.cats.find(x=>x.id===id);return c?(c.ordem??99):9
 // ════════════ CÁLCULO DE COMPRA ════════════
 // Se atual < mínimo: falta = mínimo − atual, arredondada PRA CIMA em múltiplos da embalagem.
 // Ex: mínimo 10, atual 5, embalagem 10 → falta 5 → compra 10 (1 saco).
+// Com máximo: quando ficar abaixo do mínimo, sugere completar até o máximo.
 function calcCompra(it){
-  const atual=+it.atual||0,min=+it.minimo||0,emb=(+it.embalagem>0)?+it.embalagem:1;
-  if(atual>=min||min<=0)return 0;
-  return Math.ceil((min-atual)/emb-1e-9)*emb;
+  const atual=+it.atual||0,min=+it.minimo||0,max=+it.maximo||0,emb=(+it.embalagem>0)?+it.embalagem:1;
+  if(min<=0&&max<=0)return 0;
+  if(min>0&&atual>=min)return 0;
+  const alvo=Math.max(min,max);
+  if(atual>=alvo)return 0;
+  return Math.ceil((alvo-atual)/emb-1e-9)*emb;
 }
 
 // ════════════ NAVEGAÇÃO ════════════
@@ -1065,7 +1105,7 @@ function showPage(name){
 }
 function goLista(){showPage('lista')}
 function rerenderAll(){
-  popCatSels();
+  popCatSels();aplicaPerfil();
   const active=document.querySelector('.page.active');
   if(active&&active.id!=='page-rapido')showPage(active.id.replace('page-',''));
 }
@@ -1074,21 +1114,28 @@ function rerenderAll(){
 function renderEstoque(){
   popCatSels();
   const fs=document.getElementById('filter-scroll');
-  let chips=`<button class="fchip ${curFilter==='all'?'active':''}" onclick="setF('all')">Todos</button>`;
+  let chips='';
+  if(souGestao()&&S.items.some(pedeLivre)){
+    chips+=`<button class="fchip ${curSetor==='all'?'active':''}" onclick="setSetor('all')">Todos os setores</button>`;
+    Object.entries(SETORES).forEach(([k,v])=>chips+=`<button class="fchip ${curSetor===k?'active':''}" onclick="setSetor('${k}')">${v.ic} ${v.nome}</button>`);
+    chips+='<span style="flex:0 0 100%;height:0"></span>';
+  }
+  chips+=`<button class="fchip ${curFilter==='all'?'active':''}" onclick="setF('all')">Todos</button>`;
   chips+=`<button class="fchip ${curFilter==='low'?'active':''}" onclick="setF('low')">⚠️ Comprar</button>`;
-  S.cats.forEach(c=>chips+=`<button class="fchip ${curFilter===c.id?'active':''}" onclick="setF('${esc(c.id)}')">${c.icone} ${esc(c.nome)}</button>`);
+  const catsComItens=new Set(S.items.map(i=>i.categoria));
+  S.cats.filter(c=>souGestao()||catsComItens.has(c.id)).forEach(c=>chips+=`<button class="fchip ${curFilter===c.id?'active':''}" onclick="setF('${esc(c.id)}')">${c.icone} ${esc(c.nome)}</button>`);
   fs.innerHTML=chips;
 
   const q=(document.getElementById('search-inp')?.value||'').toLowerCase();
   const items=S.items.filter(i=>{
-    if(curFilter==='low'&&calcCompra(i)<=0)return false;
+    if(souGestao()&&curSetor!=='all'&&setorDe(i)!==curSetor)return false;
+    if(curFilter==='low'&&qtdPedir(i)<=0)return false;
     if(curFilter!=='all'&&curFilter!=='low'&&i.categoria!==curFilter)return false;
     if(q&&!i.nome.toLowerCase().includes(q))return false;
     return true;
   }).sort((a,b)=>catOrder(a.categoria)-catOrder(b.categoria)||a.nome.localeCompare(b.nome,'pt-BR'));
 
-  document.getElementById('s-low').textContent=S.items.filter(i=>calcCompra(i)>0).length;
-  document.getElementById('s-total').textContent=S.items.length;
+  updContadores();
   updValorStat();
 
   const el=document.getElementById('items-list');
@@ -1110,13 +1157,13 @@ function renderEstoque(){
   el.innerHTML=html;
 }
 function itemRowHtml(item){
-  const compra=calcCompra(item),lw=compra>0;
+  const compra=calcCompra(item),lw=qtdPedir(item)>0;
   const contado=item.contado_em?` · contado ${fmtD(item.contado_em)}`:'';
   return `<div class="item-row ${lw?'low':'ok'}" id="ir-${item.id}">
     <div class="item-row-top">
       <div>
-        <div class="item-name tap" onclick="openItemHist('${item.id}')" title="Ver histórico">${esc(item.nome)}</div>
-        <div class="item-meta">${(item.marca||item.emb_desc)?esc([item.marca,item.emb_desc].filter(Boolean).join(' · '))+' · ':''}mín ${nf(item.minimo)} ${esc(item.unidade)}${(+item.embalagem>1)?` · pacote ${nf(item.embalagem)} ${esc(item.unidade)}`:''}${contado}</div>
+        <div class="item-name tap" onclick="openItemHist('${item.id}')" title="Ver histórico">${esc(item.nome)}${setorTag(item)}</div>
+        <div class="item-meta">${(item.marca||item.emb_desc)?esc([item.marca,item.emb_desc].filter(Boolean).join(' · '))+' · ':''}mín ${nf(item.minimo)}${+item.maximo>0?' · máx '+nf(item.maximo):''} ${esc(item.unidade)}${(+item.embalagem>1)?` · pacote ${nf(item.embalagem)} ${esc(item.unidade)}`:''}${contado}</div>
         <div class="money-line" id="ml-${item.id}">${moneyLine(item)}</div>
       </div>
       <div class="item-actions">
@@ -1132,11 +1179,35 @@ function itemRowHtml(item){
         <button class="step-btn" onclick="bumpAtu('${item.id}',1)">+</button>
       </div>
       ${temConv(item)?`<button class="icon-btn" style="width:auto;padding:0 10px;font-size:12px" onclick="pedePeso('${item.id}')">⚖️ ${esc(item.conv_un)}</button>`:''}
-      <div id="pb-${item.id}">${lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(item.unidade)}</div>`:''}</div>
+      ${pedeLivre(item)?pedirHtml(item):`<div id="pb-${item.id}">${lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(item.unidade)}</div>`:''}</div>`}
     </div>
   </div>`;
 }
 function setF(f){curFilter=f;renderEstoque()}
+function setSetor(k){curSetor=k;renderEstoque()}
+function updContadores(){
+  const base=souGestao()&&curSetor!=='all'?S.items.filter(i=>setorDe(i)===curSetor):S.items;
+  document.getElementById('s-low').textContent=base.filter(i=>qtdPedir(i)>0).length;
+  document.getElementById('s-total').textContent=base.length;
+}
+// bar/gerência: quanto vai pedir de fato (vazio = segue a sugestão; 0 = não pedir)
+function pedirHtml(item){
+  const sug=calcCompra(item);
+  return `<div style="display:flex;align-items:center;gap:6px;margin-left:auto">
+    <span style="font-size:11px;color:var(--text3);text-align:right;line-height:1.2">Pedir${sug>0?`<br>sug. ${nf(sug)}`:''}</span>
+    <input type="number" inputmode="decimal" class="pedir-inp" min="0" step="${stepFor(item.unidade)}" value="${item.pedido!=null&&item.pedido!==''?item.pedido:''}" placeholder="${sug>0?nf(sug):'0'}" onchange="updPedido('${item.id}',this.value)">
+    <span style="font-size:12px;color:var(--text3)">${esc(item.unidade)}</span>
+  </div>`;
+}
+function updPedido(id,v){
+  const it=S.items.find(i=>i.id===id);if(!it)return;
+  const n=parseFloat(String(v).replace(',','.'));
+  it.pedido=String(v).trim()===''||isNaN(n)?null:Math.max(0,n);
+  salvaItem({...it});
+  const lw=qtdPedir(it)>0;
+  const row=document.getElementById('ir-'+id);if(row){row.classList.toggle('low',lw);row.classList.toggle('ok',!lw)}
+  updContadores();
+}
 function pedePeso(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;
   const v=prompt(`Total de ${it.nome} em ${it.conv_un} (${nf(+it.atual||0)} ${it.unidade}):`,+it.peso_real>0?it.peso_real:'');
@@ -1160,14 +1231,15 @@ function updAtu(id,val){
   it.contado_em=new Date().toISOString();
   if(temConv(it))it.peso_real=null; // mudou a quantidade de caixas: peso anterior não vale
   salvaItem({...it});agendaSnapshot();
-  const compra=calcCompra(it),lw=compra>0;
+  const compra=calcCompra(it),lw=qtdPedir(it)>0;
   const st=document.getElementById('st-'+id);
   if(st)st.className='stepper '+(lw?'low':'ok');
   const row=document.getElementById('ir-'+id);
   if(row){row.classList.toggle('low',lw);row.classList.toggle('ok',!lw)}
   const pb=document.getElementById('pb-'+id);
   if(pb)pb.innerHTML=lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(it.unidade)}</div>`:'';
-  document.getElementById('s-low').textContent=S.items.filter(i=>calcCompra(i)>0).length;
+  if(pedeLivre(it)&&row){const old=row.querySelector('.pedir-inp');if(old){const w=old.parentElement;w.outerHTML=pedirHtml(it)}}
+  updContadores();
   const ml=document.getElementById('ml-'+id);if(ml)ml.innerHTML=moneyLine(it);
   updValorStat();
 }
@@ -1187,7 +1259,8 @@ function dupItem(id){
 function openAddItem(){
   editItemId=null;
   document.getElementById('sheet-item-title').innerHTML=`Novo item <button style="float:right;background:var(--s3);border:1px solid var(--border);color:var(--green);border-radius:8px;padding:6px 12px;font-size:12px;font-family:Syne,sans-serif;font-weight:700;cursor:pointer" onclick="closeSheet('sheet-item');openBulk()">📋 Colar vários</button>`;
-  ['fi-nome','fi-obs','fi-min','fi-emb','fi-atu','fi-marca','fi-embd','fi-subst','fi-pun','fi-pemb','fi-insumo','fi-conv','fi-convun'].forEach(id=>document.getElementById(id).value='');
+  ['fi-nome','fi-obs','fi-min','fi-emb','fi-atu','fi-max','fi-marca','fi-embd','fi-subst','fi-pun','fi-pemb','fi-insumo','fi-conv','fi-convun'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fi-setor').value=souGestao()?(curSetor!=='all'?curSetor:'cozinha'):meuSetor();aplicaPerfil();
   document.getElementById('fi-cot-wrap').innerHTML='';
   popCatSels();applyCatDefaults();popInsumos();precoDaPlanilha();
   openSheet('sheet-item');
@@ -1205,11 +1278,12 @@ function updCalcPreview(){
   const min=parseFloat(document.getElementById('fi-min').value)||0;
   const emb=parseFloat(document.getElementById('fi-emb').value)||1;
   const atu=parseFloat(document.getElementById('fi-atu').value)||0;
+  const max=parseFloat(document.getElementById('fi-max').value)||0;
   const un=document.getElementById('fi-un').value;
   const box=document.getElementById('calc-preview');
   updPrecoLabels();
-  if(min<=0){box.style.display='none';return}
-  const compra=calcCompra({minimo:min,embalagem:emb,atual:atu});
+  if(min<=0&&max<=0){box.style.display='none';return}
+  const compra=calcCompra({minimo:min,maximo:max,embalagem:emb,atual:atu});
   box.style.display='block';
   box.innerHTML=compra>0
     ?`🛒 Com estoque de <strong>${nf(atu)} ${un}</strong>, o app pede <strong>${nf(compra)} ${un}</strong> (embalagem de ${nf(emb||1)}).`
@@ -1226,6 +1300,8 @@ function openEditItem(id){
   document.getElementById('fi-min').value=it.minimo;
   document.getElementById('fi-emb').value=it.embalagem||1;
   document.getElementById('fi-atu').value=it.atual;
+  document.getElementById('fi-max').value=+it.maximo>0?it.maximo:'';
+  document.getElementById('fi-setor').value=setorDe(it);aplicaPerfil();
   document.getElementById('fi-obs').value=it.obs||'';
   document.getElementById('fi-marca').value=it.marca||'';
   document.getElementById('fi-embd').value=it.emb_desc||'';
@@ -1253,6 +1329,9 @@ function saveItem(){
     minimo:parseFloat(document.getElementById('fi-min').value)||0,
     embalagem:parseFloat(document.getElementById('fi-emb').value)||1,
     atual:parseFloat(document.getElementById('fi-atu').value)||0,
+    maximo:parseFloat(document.getElementById('fi-max').value)||null,
+    setor:souGestao()?document.getElementById('fi-setor').value:meuSetor(),
+    pedido:base?(base.pedido??null):null,
     obs:document.getElementById('fi-obs').value.trim(),
     contado_em:base?base.contado_em:null,
     marca:document.getElementById('fi-marca').value.trim(),
@@ -1298,7 +1377,7 @@ function saveBulk(){
     if(!p[0])return;
     const min=p[1]?parseFloat(p[1].replace(',','.'))||dmin:dmin;
     const emb=p[2]?parseFloat(p[2].replace(',','.'))||demb:demb;
-    salvaItem({id:crypto.randomUUID(),nome:p[0],categoria:cat,unidade:un,minimo:min,embalagem:emb,atual:0,obs:'',contado_em:null});
+    salvaItem({id:crypto.randomUUID(),nome:p[0],categoria:cat,unidade:un,minimo:min,embalagem:emb,atual:0,obs:'',contado_em:null,setor:souGestao()?(curSetor!=='all'?curSetor:'cozinha'):meuSetor()});
     n++;
   });
   closeSheet('sheet-bulk');renderEstoque();
@@ -1415,22 +1494,46 @@ function rapidSkip(){rapidIdx++;renderRapido()}
 function rapidBack(){if(rapidIdx>0){rapidIdx--;renderRapido()}}
 
 // ════════════ LISTA DE COMPRAS ════════════
-function montaLista(){
-  const auto=S.items.filter(i=>calcCompra(i)>0&&!listaIgnorados.has('a'+i.id)).map(i=>({
-    id:'a'+i.id,nome:i.nome,cat:i.categoria,
-    qty:listaQtyOverride['a'+i.id]||nf(calcCompra(i))+' '+i.unidade,
-    obs:listaObsOverride['a'+i.id]??(i.obs||''),manual:false,
-    marca:i.marca||'',
-    valor:(()=>{const p=precoUn(i);if(p==null)return null;const q=parseFloat(String(listaQtyOverride['a'+i.id]||calcCompra(i)).replace(',','.'));return isNaN(q)?null:Math.round(q*(temConv(i)?+i.conv:1)*p*100)/100})()
-  }));
-  const extras=S.extras.map(x=>({id:x.id,nome:x.nome,cat:x.categoria,qty:x.qtd||'?',obs:x.obs||'',manual:true}));
+// setor: undefined = o pedido de quem está usando; 'bar'/'gerencia' = o que aquele setor vai pedir (visão da gestão)
+function montaLista(setor){
+  const meu=setor===undefined;
+  const doSetor=i=>meu?doMeuPedido(i):setorDe(i)===setor;
+  const auto=S.items.filter(i=>doSetor(i)&&qtdPedir(i)>0&&!(meu&&listaIgnorados.has('a'+i.id))).map(i=>{
+    const livre=pedeLivre(i),q0=qtdPedir(i);
+    const qty=(!livre&&listaQtyOverride['a'+i.id])||nf(q0)+' '+i.unidade;
+    return {id:'a'+i.id,nome:i.nome,cat:i.categoria,qty,livre,
+      obs:listaObsOverride['a'+i.id]??(i.obs||''),manual:false,
+      marca:i.marca||'',
+      valor:(()=>{const p=precoUn(i);if(p==null)return null;const q=parseFloat(String(livre?q0:(listaQtyOverride['a'+i.id]||q0)).replace(',','.'));return isNaN(q)?null:Math.round(q*(temConv(i)?+i.conv:1)*p*100)/100})()};
+  });
+  const extras=S.extras.filter(x=>meu?(souGestao()?setorDe(x)==='cozinha':setorDe(x)===meuSetor()):setorDe(x)===setor)
+    .map(x=>({id:x.id,nome:x.nome,cat:x.categoria,qty:x.qtd||'?',obs:x.obs||'',manual:true}));
   return [...auto,...extras];
+}
+// gestão: o que o bar e a gerência vão pedir (eles mandam; aqui é só para ver e não pedir em dobro)
+function outrosSetoresHtml(){
+  if(!souGestao())return '';
+  let h='';
+  ['bar','gerencia'].forEach(k=>{
+    const st=SETORES[k],lista=montaLista(k);
+    const ult=(S.hist||[]).find(x=>x.setor===k);
+    if(!lista.length&&!ult&&!S.items.some(i=>setorDe(i)===k))return;
+    h+=`<div class="lista-cat-block" style="opacity:.92"><div class="lista-cat-head"><strong>${st.ic} Pedido ${st.de} ${st.nome}</strong><span style="font-size:11px;color:var(--text3)">${ult?'último enviado '+fmtD(ult.data)+(ult.quem?' por '+esc(ult.quem):''):'nenhum enviado ainda'}</span></div>`;
+    if(!lista.length)h+=`<div class="hint" style="padding:6px 2px">Nada para pedir agora.</div>`;
+    const grouped={};lista.forEach(it=>{(grouped[it.cat]=grouped[it.cat]||[]).push(it)});
+    Object.keys(grouped).sort((a,b)=>catOrder(a)-catOrder(b)).forEach(c=>{
+      h+=`<div style="margin:6px 0 2px">${pill(c)}</div>`;
+      grouped[c].forEach(it=>h+=`<div class="hrow" style="cursor:default"><div class="hrow-nome">${esc(it.nome)}${it.manual?' <span style="font-size:9px;color:var(--green)">EXTRA</span>':''}</div><div class="hrow-qty">${esc(it.qty)}</div></div>`);
+    });
+    h+='</div>';
+  });
+  return h?`<div class="cfg-title" style="margin-top:18px">Outros setores</div><div class="hint" style="margin:-4px 0 8px">Eles mandam o pedido deles. Confira aqui para não pedir em dobro ao mesmo fornecedor.</div>`+h:'';
 }
 function renderLista(){
   const el=document.getElementById('lista-body');
   const lista=montaLista();
   if(!lista.length){
-    el.innerHTML=`<div class="empty"><div class="ei">✅</div><div class="et">Estoque em dia!</div><div class="es">Nenhum item precisa ser pedido.</div><button class="big-btn" style="max-width:260px;margin:18px auto 0" onclick="openManualSheet()">+ Adicionar item extra</button></div>`;
+    el.innerHTML=`<div class="empty"><div class="ei">✅</div><div class="et">Estoque em dia!</div><div class="es">Nenhum item precisa ser pedido.</div><button class="big-btn" style="max-width:260px;margin:18px auto 0" onclick="openManualSheet()">+ Adicionar item extra</button></div>`+outrosSetoresHtml();
     return;
   }
   const grouped={};
@@ -1457,11 +1560,14 @@ function renderLista(){
   }
   html+=`<button class="big-btn" style="margin-bottom:14px" onclick="openManualSheet()">+ Adicionar item extra</button>
   <div class="wa-box" id="wa-box">${buildWAHtml()}</div>
-  <button class="copy-btn" onclick="copyWA()">📱 Copiar para WhatsApp</button>`;
+  <button class="copy-btn" onclick="copyWA()">📱 Copiar para WhatsApp</button>
+  ${souGestao()?'':`<button class="copy-btn" style="margin-top:8px;background:var(--s3);color:var(--text2)" onclick="zerarPedido()">🧹 Pedido entregue: zerar quantidades</button>`}`+outrosSetoresHtml();
   el.innerHTML=html;
 }
 function updLQty(id,v,manual){
+  const itL=!manual&&S.items.find(i=>'a'+i.id===id);
   if(manual){const x=S.extras.find(e=>e.id===id);if(x){x.qtd=v;salvaExtra({...x})}}
+  else if(itL&&pedeLivre(itL)){const n=parseFloat(String(v).replace(',','.'));itL.pedido=isNaN(n)?null:Math.max(0,n);salvaItem({...itL})}
   else listaQtyOverride[id]=v;
   refreshWA();
   const pb=document.getElementById('prev-box');if(pb)pb.innerHTML=prevBoxHtml(montaLista());
@@ -1472,7 +1578,9 @@ function updLObs(id,v,manual){
   refreshWA();
 }
 function remLista(id,manual){
+  const itL=!manual&&S.items.find(i=>'a'+i.id===id);
   if(manual)apaga('mep_extras','extras',id);
+  else if(itL&&pedeLivre(itL)){itL.pedido=0;salvaItem({...itL})}
   else listaIgnorados.add(id);
   renderLista();
 }
@@ -1480,7 +1588,7 @@ function buildWARaw(){
   const lista=montaLista();
   const grouped={};
   lista.forEach(it=>{(grouped[it.cat]=grouped[it.cat]||[]).push(it)});
-  let t=`*LISTA DE COMPRAS — ${fmtD(new Date())}*\n\n`;
+  let t=`*LISTA DE COMPRAS${souGestao()?'':' — '+SETORES[meuSetor()].nome.toUpperCase()} — ${fmtD(new Date())}*\n\n`;
   for(const catId of Object.keys(grouped).sort((a,b)=>catOrder(a)-catOrder(b))){
     const c=catById(catId);
     t+=`${c.icone} *${c.nome.toUpperCase()}*`;
@@ -1495,11 +1603,16 @@ function buildWAHtml(){return esc(buildWARaw()).replace(/\n/g,'<br>').replace(/\
 function refreshWA(){const el=document.getElementById('wa-box');if(el)el.innerHTML=buildWAHtml()}
 function copyWA(){
   const lista=montaLista();
-  if(lista.length)salvaHist({id:crypto.randomUUID(),data:new Date().toISOString(),itens:JSON.parse(JSON.stringify(lista))});
+  if(lista.length)salvaHist({id:crypto.randomUUID(),data:new Date().toISOString(),itens:JSON.parse(JSON.stringify(lista)),setor:souGestao()?'cozinha':meuSetor(),quem:EU?EU.nome:''});
   const txt=buildWARaw();
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(txt).then(()=>toast('Copiado! Cole no WhatsApp ✓')).catch(()=>fallbackCopy(txt));
   }else fallbackCopy(txt);
+}
+function zerarPedido(){
+  if(!confirm('Zerar as quantidades que você escolheu? (o pedido já enviado continua no Histórico)'))return;
+  S.items.filter(i=>doMeuPedido(i)&&i.pedido!=null).forEach(i=>{i.pedido=null;salvaItem({...i})});
+  renderLista();toast('Quantidades zeradas ✓');
 }
 function fallbackCopy(txt){
   const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);
@@ -1511,7 +1624,7 @@ function saveManual(){
   const nome=document.getElementById('fm-nome').value.trim();
   if(!nome){toast('Digite o nome');return}
   salvaExtra({id:crypto.randomUUID(),nome,categoria:document.getElementById('fm-cat').value,
-    qtd:document.getElementById('fm-qty').value||'?',obs:document.getElementById('fm-obs').value.trim()});
+    qtd:document.getElementById('fm-qty').value||'?',obs:document.getElementById('fm-obs').value.trim(),setor:souGestao()?'cozinha':meuSetor()});
   closeSheet('sheet-manual');renderLista();toast('Adicionado ✓');
 }
 
@@ -1524,7 +1637,7 @@ function openSheetHist(){
       <div class="cat-manage-row">
         <div>
           <div style="font-size:14px;font-weight:700">${fmtDL(h.data)}</div>
-          <div class="cat-forn-text">${(h.itens||[]).length} itens</div>
+          <div class="cat-forn-text">${(h.itens||[]).length} itens${souGestao()&&h.setor&&h.setor!=='cozinha'?' · '+SETORES[setorDe(h)].ic+' '+SETORES[setorDe(h)].nome+(h.quem?' ('+esc(h.quem)+')':''):''}</div>
         </div>
         <div style="display:flex;gap:6px">
           <button class="icon-btn" onclick="copiarHist('${h.id}')" title="Copiar">📋</button>
@@ -1537,7 +1650,7 @@ function copiarHist(id){
   const h=S.hist.find(x=>x.id===id);if(!h)return;
   const grouped={};
   (h.itens||[]).forEach(it=>{(grouped[it.cat]=grouped[it.cat]||[]).push(it)});
-  let t=`*LISTA DE COMPRAS — ${fmtD(h.data)}*\n\n`;
+  let t=`*LISTA DE COMPRAS${h.setor&&h.setor!=='cozinha'?' — '+SETORES[setorDe(h)].nome.toUpperCase():''} — ${fmtD(h.data)}*\n\n`;
   for(const catId in grouped){
     const c=catById(catId);
     t+=`${c.icone} *${c.nome.toUpperCase()}*`;
@@ -1624,6 +1737,7 @@ function copyContagem(){
 let semSel=null;
 function rotSemana(id){
   const hoje=new Date();
+  id=String(id).slice(0,10);
   if(id===semanaDe(hoje))return 'Esta semana';
   if(id===semanaDe(new Date(hoje.getTime()-7*864e5)))return 'Semana passada';
   return 'Sem. '+fmtDM(dataSemana(id));
@@ -1633,15 +1747,16 @@ function notaSemana(snapId){
   return i=>!i.contado_em?'não contado':new Date(i.contado_em).getTime()<ini?'últ. contagem '+fmtDM(i.contado_em):'';
 }
 function openSemanas(){
-  if(snapTimer||(!S.contagens.length&&S.items.length))salvaSnapshot();
-  if(!S.contagens.length){toast('Cadastre e conte itens pra começar o histórico');return}
-  if(!semSel||!S.contagens.find(c=>c.id===semSel))semSel=S.contagens[0].id;
+  if(snapTimer||(!minhasSemanas().length&&S.items.length))salvaSnapshot();
+  const ms=minhasSemanas().sort((a,b)=>b.id.localeCompare(a.id));
+  if(!ms.length){toast('Cadastre e conte itens pra começar o histórico');return}
+  if(!semSel||!ms.find(c=>c.id===semSel))semSel=ms[0].id;
   document.getElementById('sem-search').value='';
   renderSemanas();openSheet('sheet-semanas');
 }
 function setSemana(id){semSel=id;renderSemanas()}
 function renderSemanas(){
-  const lista=[...S.contagens].sort((a,b)=>b.id.localeCompare(a.id));
+  const lista=minhasSemanas().sort((a,b)=>b.id.localeCompare(a.id));
   document.getElementById('sem-chips').innerHTML=lista.map(c=>
     `<button class="fchip ${semSel===c.id?'active':''}" onclick="setSemana('${c.id}')">${rotSemana(c.id)}</button>`).join('');
   const idx=lista.findIndex(c=>c.id===semSel);
@@ -1764,6 +1879,11 @@ function openValor(){
   const ultima=S.items.map(i=>i.contado_em).filter(Boolean).sort().pop();
   let h=`<div class="prev-box"><span>Valor total em estoque</span><strong>${fmtR(total)}</strong>
     <span>${ultima?'última contagem '+fmtD(ultima):'sem contagem'}${semPreco?` · ${semPreco} ${semPreco>1?'itens':'item'} sem preço não ${semPreco>1?'entram':'entra'}`:''}</span></div>`;
+  if(souGestao()&&S.items.some(pedeLivre)){
+    const porSetor={};S.items.forEach(i=>{const v=valorItem(i);if(v!=null)porSetor[setorDe(i)]=(porSetor[setorDe(i)]||0)+v});
+    h+=`<div class="sec-sub">Por setor</div>`;
+    Object.entries(SETORES).forEach(([k,st])=>{if(porSetor[k]==null)return;h+=`<div class="hrow" style="cursor:default"><div class="hrow-nome">${st.ic} ${st.nome}</div><div class="hrow-qty">${fmtR(porSetor[k])}<div class="hrow-sub">${total?Math.round(porSetor[k]/total*100):0}%</div></div></div>`});
+  }
   if(Object.keys(porCat).length){
     h+=`<div class="sec-sub">Por categoria</div>`;
     Object.entries(porCat).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{
@@ -2185,10 +2305,10 @@ function renderConfigs(){
         ${c.contato?`<div class="cat-forn-text">📞 ${esc(c.contato)}</div>`:''}
         ${(c.def_unidade||c.def_minimo!=null||c.def_embalagem!=null)?`<div class="cat-forn-text">Padrão: ${c.def_unidade||'—'} · mín ${c.def_minimo??'—'} · emb ${c.def_embalagem??'—'}</div>`:''}
       </div>
-      <div style="display:flex;gap:5px">
+      ${souGestao()?`<div style="display:flex;gap:5px">
         <button class="icon-btn" onclick="openEditCat('${esc(c.id)}')">✏️</button>
         <button class="icon-btn" onclick="delCat('${esc(c.id)}')">🗑️</button>
-      </div>
+      </div>`:''}
     </div>`).join('');
 }
 function openCatSheet(){
