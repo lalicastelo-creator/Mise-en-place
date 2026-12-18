@@ -361,7 +361,7 @@ select.finput{cursor:pointer}
     <div class="field"><label>Unidade</label>
       <select class="finput" id="fi-un">
         <option>kg</option><option>g</option><option>un</option><option>cx</option><option>L</option>
-        <option>ml</option><option>pct</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
+        <option>ml</option><option>pct</option><option>saco</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
       </select>
     </div>
   </div>
@@ -395,7 +395,7 @@ select.finput{cursor:pointer}
       <input class="finput" type="number" id="fi-conv" inputmode="decimal" step="0.1" min="0" placeholder="ex.: 15" style="flex:1" oninput="updPrecoLabels();precoDe('un');precoDaPlanilha()">
       <select class="finput" id="fi-convun" style="width:90px" onchange="updPrecoLabels();precoDe('un');precoDaPlanilha()"><option value="">—</option><option value="kg">kg</option><option value="L">L</option></select>
     </div>
-    <div class="hint">Ex.: costela em cx → 1 cx ≈ 15 kg (média). Azeite em galão → 1 galão = 5 L. Na contagem você pode digitar o peso real.</div>
+    <div class="hint">Ex.: costela em cx → 1 cx ≈ 15 kg (média). Azeite em galão → 1 galão = 5 L. Limão em saco → 1 saco ≈ 20 kg. Na contagem você pode digitar o peso real.</div>
   </div>
   <div class="field"><label>Puxar preço da planilha de fichas (opcional)</label>
     <input class="finput" id="fi-insumo" list="dl-insumos" placeholder="Nome do insumo no Excel" autocomplete="off" oninput="precoDaPlanilha()">
@@ -422,10 +422,11 @@ select.finput{cursor:pointer}
     <div class="field"><label>Unidade padrão</label>
       <select class="finput" id="fb-un">
         <option>kg</option><option>g</option><option>un</option><option>cx</option><option>L</option>
-        <option>ml</option><option>pct</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
+        <option>ml</option><option>pct</option><option>saco</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
       </select>
     </div>
   </div>
+  <div class="field" id="fb-setor-wrap"><label>Setor</label><select class="finput" id="fb-setor"><option value="cozinha">🍳 Cozinha</option><option value="bar">🍸 Bar</option><option value="gerencia">🧴 Gerência</option></select></div>
   <div class="field-row">
     <div class="field"><label>Mínimo padrão</label><input class="finput" type="number" id="fb-min" placeholder="2" inputmode="decimal" step="0.5" min="0"></div>
     <div class="field"><label>Embalagem padrão</label><input class="finput" type="number" id="fb-emb" placeholder="1" inputmode="decimal" step="0.5" min="0"></div>
@@ -464,7 +465,7 @@ select.finput{cursor:pointer}
     <div class="field"><label>Unidade</label>
       <select class="finput" id="fc-dun">
         <option value="">—</option><option>kg</option><option>g</option><option>un</option><option>cx</option><option>L</option>
-        <option>ml</option><option>pct</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
+        <option>ml</option><option>pct</option><option>saco</option><option>maço</option><option>bdj</option><option>rol</option><option>frd</option><option>dz</option>
       </select>
     </div>
     <div class="field"><label>Mínimo</label><input class="finput" type="number" id="fc-dmin" placeholder="—" inputmode="decimal" step="0.5" min="0"></div>
@@ -1060,8 +1061,8 @@ const fmtD=d=>new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-dig
 const fmtDL=d=>new Date(d).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const nf=n=>{const v=Math.round(n*100)/100;return v%1===0?String(v):String(v).replace('.',',')};
-const stepFor=un=>['un','cx','pct','maço','bdj','rol','frd','dz'].includes(un)?1:0.5;
-const usaFracao=un=>['un','cx','pct','maço','bdj','rol','frd','dz'].includes(un);
+const stepFor=un=>['un','cx','pct','saco','maço','bdj','rol','frd','dz'].includes(un)?1:0.5;
+const usaFracao=un=>['un','cx','pct','saco','maço','bdj','rol','frd','dz'].includes(un);
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500)}
 function closeSheet(id){document.getElementById(id).classList.remove('open')}
 function openSheet(id){document.getElementById(id).classList.add('open')}
@@ -1355,6 +1356,8 @@ function saveItem(){
 function openBulk(){
   popCatSels();
   document.getElementById('fb-lista').value='';
+  document.getElementById('fb-setor').value=souGestao()?(curSetor!=='all'?curSetor:'cozinha'):meuSetor();
+  document.getElementById('fb-setor-wrap').style.display=souGestao()?'':'none';
   applyBulkDefaults();
   openSheet('sheet-bulk');
 }
@@ -1377,7 +1380,7 @@ function saveBulk(){
     if(!p[0])return;
     const min=p[1]?parseFloat(p[1].replace(',','.'))||dmin:dmin;
     const emb=p[2]?parseFloat(p[2].replace(',','.'))||demb:demb;
-    salvaItem({id:crypto.randomUUID(),nome:p[0],categoria:cat,unidade:un,minimo:min,embalagem:emb,atual:0,obs:'',contado_em:null,setor:souGestao()?(curSetor!=='all'?curSetor:'cozinha'):meuSetor()});
+    salvaItem({id:crypto.randomUUID(),nome:p[0],categoria:cat,unidade:un,minimo:min,embalagem:emb,atual:0,obs:'',contado_em:null,setor:souGestao()?document.getElementById('fb-setor').value:meuSetor()});
     n++;
   });
   closeSheet('sheet-bulk');renderEstoque();
