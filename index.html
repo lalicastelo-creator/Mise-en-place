@@ -293,6 +293,8 @@ select.finput{cursor:pointer}
     <div id="rec-detail" class="rec-detail"></div>
   </div>
 
+  <div class="page" id="page-quebra"><div id="quebra-body"></div></div>
+
   <div class="page" id="page-configs">
     <div class="cfg-title">☁️ Nuvem</div>
     <div class="card" style="font-size:13px;color:var(--text2);line-height:1.7">
@@ -350,6 +352,7 @@ select.finput{cursor:pointer}
   <button class="nav-btn" id="nav-rapido" onclick="startRapido()"><div class="nb-icon">⚡</div><div class="nb-label">Rápido</div></button>
   <button class="nav-btn" id="nav-lista" onclick="goLista()"><div class="nb-icon">🛒</div><div class="nb-label">Lista</div></button>
   <button class="nav-btn" id="nav-receitas" onclick="showPage('receitas')"><div class="nb-icon">👨‍🍳</div><div class="nb-label">Receitas</div></button>
+  <button class="nav-btn" id="nav-quebra" style="display:none" onclick="showPage('quebra')"><div class="nb-icon">⚖️</div><div class="nb-label">Quebra</div></button>
   <button class="nav-btn" id="nav-configs" onclick="showPage('configs')"><div class="nb-icon">⚙️</div><div class="nb-label">Config</div></button>
 </div>
 </div>
@@ -847,6 +850,7 @@ function aplicaPerfil(){
   const nr=document.getElementById('nav-receitas');if(nr)nr.style.display=g?'':'none';
   const cd=document.getElementById('cfg-dados');if(cd)cd.style.display=g?'':'none';
   const sw=document.getElementById('fi-setor-wrap');if(sw)sw.style.display=g?'':'none';
+  const nq=document.getElementById('nav-quebra');if(nq)nq.style.display=(EU&&EU.pessoa==='L')?'':'none';
 }
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='lg-quem'){const v=e.target.value;document.getElementById('lg-nome').style.display=(v==='B'||v==='M')?'block':'none'}});
 function renderSaudacao(){
@@ -1093,8 +1097,234 @@ function calcCompra(it){
   return Math.ceil((alvo-atual)/emb-1e-9)*emb;
 }
 
+// ════════════ QUEBRA (teste — só a Larissa vê; o banco também só libera pra ela) ════════════
+const Q_PROT={
+  mignon:{nome:'Mignon',ic:'🥩',re:/mignon/i,cortes:[
+    {k:'bandas',l:'Bandas de escalope',u:'un',peso:0.14},{k:'bandas_ev',l:'Bandas de evento',u:'un',peso:0.08},
+    {k:'parmegiana',l:'Parmegiana',u:'un',peso:0.2},{k:'kids',l:'Parme kids',u:'un',peso:0.1},
+    {k:'alemao',l:'Filé alemão',u:'un',peso:0.2},{k:'picada',l:'Carne picada',u:'kg'}]},
+  ancho:{nome:'Ancho',ic:'🥩',re:/ancho/i,padrao:0.3,cortes:[{k:'porcoes',l:'Porções',u:'un'}]},
+  costela:{nome:'Costela',ic:'🍖',re:/costela/i,cortes:[{k:'porcoes',l:'Porções',u:'un'},{k:'ragu',l:'Ragu',u:'kg'}]},
+  salmao:{nome:'Salmão',ic:'🐟',re:/salm/i,padrao:0.3,cortes:[{k:'porcoes',l:'Porções',u:'un'}]},
+  atum:{nome:'Atum',ic:'🐟',re:/atum/i,padrao:0.25,cortes:[{k:'porcoes',l:'Porções',u:'un'},{k:'tartar',l:'Fim para tartar',u:'kg'}]},
+  polvo:{nome:'Polvo',ic:'🐙',re:/polvo/i,padrao:0.4,cortes:[{k:'porcoes',l:'Sacos (porções)',u:'un'}]}
+};
+const Q={mes:null,prot:'mignon',pratos:[],fech:{},vendas:[],lp:[],ev:[],compras:null,carregado:false};
+const qN=v=>{const n=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return isNaN(n)?null:n};
+const qNum=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isNaN(n)?null:n};
+const qF=(v,d=1)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const qR=v=>v==null||isNaN(v)?'—':'R$ '+qF(v,2);
+const qIni=m=>m+'-01';
+function qMesAnt(m){const [y,mm]=m.split('-').map(Number);const d=new Date(y,mm-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function qFimMes(m){const [y,mm]=m.split('-').map(Number);const d=new Date(y,mm,0);return m+'-'+String(d.getDate()).padStart(2,'0')}
+const qNomeMes=m=>{const [y,mm]=m.split('-');return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+mm-1]+'/'+y};
+async function qGet(path){const r=await fetch(SB_URL+'/rest/v1/'+path,{headers:sbHeaders()});if(!r.ok)throw new Error(await r.text());return r.json()}
+async function qSend(method,path,body,extra){const r=await fetch(SB_URL+'/rest/v1/'+path,{method,headers:sbHeaders(Object.assign({Prefer:'return=minimal'},extra||{})),body:body?JSON.stringify(body):undefined});if(!r.ok)throw new Error(await r.text());}
+const souLarissa=()=>!!(EU&&EU.pessoa==='L');
+
+async function qCarrega(){
+  const m=Q.mes,ant=qMesAnt(m);
+  const [pr,fe,ve,lp,ev]=await Promise.all([
+    qGet('mep_q_pratos?select=*&order=proteina,nome'),
+    qGet(`mep_q_fechamentos?select=*&mes=in.(${qIni(ant)},${qIni(m)})`),
+    qGet(`mep_q_vendas?select=*&mes=eq.${qIni(m)}`),
+    qGet('lp_limpezas?select=data,proteina,bruto,campos,vendavel,funcionario&order=data'),
+    qGet(`events?select=name,date,proteinas&date=gte.${qIni(m)}&date=lte.${qFimMes(m)}`)
+  ]);
+  Q.pratos=pr;Q.vendas=ve;Q.lp=lp;Q.ev=ev;Q.fech={};
+  fe.forEach(f=>{Q.fech[f.mes.slice(0,7)+'|'+f.proteina]=f});
+  if(!Q.compras){
+    const [h]=await qGet('mep_excel_abas?select=linhas&aba=eq.'+encodeURIComponent('HISTÓRICO PREÇOS'));
+    Q.compras=((h&&h.linhas)||[]).filter(l=>typeof l[0]==='number'&&typeof l[4]==='number').map(l=>{
+      const d=new Date(Date.UTC(1899,11,30)+l[0]*864e5);
+      return {mes:d.toISOString().slice(0,7),data:d.toISOString().slice(0,10),nome:String(l[2]||''),kg:l[4],preco:+l[5]||0};
+    });
+  }
+  Q.carregado=true;
+}
+
+// peso de 1 porção: média das limpezas do mês; sem limpeza no mês, média de todas; senão o padrão
+function qPesoPorcao(p,m){
+  const pesa=r=>{const c=r.campos||{},b=+r.bruto||0;
+    if(!c.porcoes)return null;
+    if(p==='ancho')return c.limpo?{kg:c.limpo,n:c.porcoes}:null;
+    if(p==='costela')return c.porcionada?{kg:c.porcionada,n:c.porcoes}:null;
+    if(p==='salmao')return {kg:b-(c.aparas||0)-(c.perda||0),n:c.porcoes};
+    if(p==='atum')return {kg:b-(c.tartar||0)-(c.perda||0),n:c.porcoes};
+    if(p==='polvo')return {kg:b-(c.cabeca||0),n:c.porcoes};
+    return null};
+  const media=rs=>{let kg=0,n=0;rs.forEach(r=>{const x=pesa(r);if(x){kg+=x.kg;n+=x.n}});return n?kg/n:null};
+  const doP=Q.lp.filter(r=>r.proteina===p);
+  return media(doP.filter(r=>r.data.slice(0,7)===m))??media(doP)??Q_PROT[p].padrao??null;
+}
+function qPesoCorte(p,k,m){
+  const c=Q_PROT[p].cortes.find(x=>x.k===k);
+  if(c&&c.u==='kg')return 1;
+  if(c&&c.peso)return c.peso;
+  if(k==='porcoes')return qPesoPorcao(p,m);
+  return null;
+}
+function qKgPorcionados(p,obj,m){
+  if(!obj)return null;let t=0;
+  Q_PROT[p].cortes.forEach(c=>{const v=+obj[c.k]||0;if(v)t+=v*(qPesoCorte(p,c.k,m)||0)});return t;
+}
+
+function qCalcula(p){
+  const m=Q.mes,ant=qMesAnt(m);
+  const fIni=Q.fech[ant+'|'+p],fFim=Q.fech[m+'|'+p];
+  const comp=Q.compras.filter(c=>c.mes===m&&Q_PROT[p].re.test(c.nome));
+  const compKg=comp.reduce((s,c)=>s+c.kg,0),compR=comp.reduce((s,c)=>s+c.kg*c.preco,0);
+  let preco=compKg?compR/compKg:null;
+  if(preco==null){const ult=Q.compras.filter(c=>Q_PROT[p].re.test(c.nome)&&c.mes<=m).sort((a,b)=>a.data<b.data?1:-1)[0];preco=ult?ult.preco:null}
+  const lps=Q.lp.filter(r=>r.proteina===p&&r.data.slice(0,7)===m);
+  const bruto=lps.reduce((s,r)=>s+(+r.bruto||0),0),vend=lps.reduce((s,r)=>s+(+r.vendavel||0),0),func=lps.reduce((s,r)=>s+(+r.funcionario||0),0);
+  const aprov=bruto?vend/bruto:null;
+  // vendas
+  const linhas=[];let vendKg=0,semPeso=false;
+  Q.pratos.filter(x=>x.proteina===p).forEach(x=>{
+    const v=Q.vendas.find(y=>y.codigo===x.codigo);const qtd=v?+v.qtd:0;
+    const w=qPesoCorte(p,x.corte,m);if(w==null&&qtd)semPeso=true;
+    const kg=qtd*(+x.qtd)*(w||0);vendKg+=kg;linhas.push({nome:x.nome,qtd,kg});
+  });
+  let evKg=0,evN=0;Q.ev.forEach(e=>(e.proteinas||[]).forEach(x=>{if(x.proteina===p){evKg+=(+x.pratos||0)*(+x.g_prato||0)/1000;evN+=+x.pratos||0}}));
+  const caixaIni=fIni&&fIni.caixa_kg!=null?+fIni.caixa_kg:null,caixaFim=fFim&&fFim.caixa_kg!=null?+fFim.caixa_kg:null;
+  const porcIni=fIni?qKgPorcionados(p,fIni.porcionados,ant):null,porcFim=fFim?qKgPorcionados(p,fFim.porcionados,m):null;
+  const saida=caixaIni!=null&&caixaFim!=null?caixaIni+compKg-caixaFim:null;
+  const q1=saida!=null?saida-bruto:null;
+  const q2=porcIni!=null&&porcFim!=null?vend+porcIni-porcFim-vendKg-evKg:null;
+  const precoLimpo=preco!=null?preco/(aprov||1):null;
+  return {fIni,fFim,comp,compKg,preco,precoLimpo,bruto,vend,func,aprov,linhas,vendKg,semPeso,evKg,evN,caixaIni,caixaFim,porcIni,porcFim,saida,q1,q2,
+    q1R:q1!=null&&preco!=null?q1*preco:null,q2R:q2!=null&&precoLimpo!=null?q2*precoLimpo:null,temVendas:Q.vendas.length>0};
+}
+
+async function renderQuebra(){
+  const el=document.getElementById('quebra-body');
+  if(!souLarissa()){el.innerHTML='<div class="card">Esta área é só da Larissa.</div>';return}
+  if(!Q.mes){const d=new Date();Q.mes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+  if(!Q.carregado){el.innerHTML='<div class="card" style="color:var(--text2)">Carregando…</div>';
+    try{await qCarrega()}catch(e){el.innerHTML=`<div class="card">Não consegui carregar: ${esc(e.message)}</div>`;return}}
+  const p=Q.prot,P=Q_PROT[p],r=qCalcula(p),m=Q.mes,ant=qMesAnt(m);
+  const cor=v=>v==null?'var(--text2)':v>0.3?'var(--red)':v<-0.3?'#e0a040':'var(--green)';
+  const linha=(a,b,st)=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);${st||''}"><span>${a}</span><span style="font-family:'JetBrains Mono',monospace;white-space:nowrap">${b}</span></div>`;
+  const kg=v=>qF(v,2)+' kg';
+  let h=`<div class="card" style="font-size:12px;color:var(--text2);line-height:1.5">🔒 Teste: só você vê esta aba. Nada daqui aparece para o Giovani ou a equipe.</div>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+    <input type="month" class="finput" style="flex:1" value="${m}" onchange="qTrocaMes(this.value)">
+    <button class="top-action" onclick="Q.carregado=false;Q.compras=null;renderQuebra()">↻</button></div>
+  <div class="filter-scroll" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px">${Object.entries(Q_PROT).map(([k,v])=>`<button class="fchip ${k===p?'active':''}" onclick="Q.prot='${k}';renderQuebra()">${v.ic} ${v.nome}</button>`).join('')}</div>`;
+
+  // resultado
+  h+=`<div class="sec-sub">Resultado de ${qNomeMes(m)} · ${P.nome}</div><div class="card" style="font-size:13px">`;
+  h+=`<div style="font-weight:700;color:var(--cream);margin-bottom:4px">1. Câmara → limpeza</div>`;
+  h+=linha('Caixa no fim de '+qNomeMes(ant),r.caixaIni!=null?kg(r.caixaIni):'<span style="color:var(--text3)">sem contagem</span>');
+  h+=linha(`Compras do mês (${r.comp.length} notas)`,kg(r.compKg));
+  h+=linha('Caixa no fim de '+qNomeMes(m),r.caixaFim!=null?kg(r.caixaFim):'<span style="color:var(--text3)">sem contagem</span>');
+  h+=linha('Saiu da câmara',r.saida!=null?kg(r.saida):'—');
+  h+=linha(`Limpezas lançadas (${Q.lp.filter(x=>x.proteina===p&&x.data.slice(0,7)===m).length})`,kg(r.bruto));
+  h+=linha('<b>Diferença</b>',r.q1!=null?`<b style="color:${cor(r.q1)}">${kg(r.q1)} · ${qR(r.q1R)}</b>`:'—');
+  h+=`<div style="font-weight:700;color:var(--cream);margin:12px 0 4px">2. Limpeza → venda</div>`;
+  h+=linha('Porcionado no fim de '+qNomeMes(ant),r.porcIni!=null?kg(r.porcIni):'<span style="color:var(--text3)">sem contagem</span>');
+  h+=linha(`Vendável das limpezas${r.aprov!=null?' ('+qF(r.aprov*100,1)+'%)':''}`,kg(r.vend));
+  h+=linha('Porcionado no fim de '+qNomeMes(m),r.porcFim!=null?kg(r.porcFim):'<span style="color:var(--text3)">sem contagem</span>');
+  h+=linha('Vendido no salão',r.temVendas?kg(r.vendKg):'<span style="color:var(--text3)">falta o PDF</span>');
+  h+=linha(`Eventos (${r.evN} pratos)`,kg(r.evKg));
+  h+=linha('<b>Diferença</b>',r.q2!=null&&r.temVendas?`<b style="color:${cor(r.q2)}">${kg(r.q2)} · ${qR(r.q2R)}</b>`:'—');
+  h+=linha('Carne de funcionário (à parte)',kg(r.func),'border-bottom:none;color:var(--text2)');
+  h+=`<div class="hint" style="margin-top:8px">Diferença positiva = carne que sumiu (quebra). Negativa = saiu menos do que devia: confira contagens, limpezas ou a tabela de pratos. Preço: ${qR(r.preco)}/kg bruto${r.precoLimpo?` · ${qR(r.precoLimpo)}/kg limpo`:''}.${r.semPeso?' ⚠️ Falta o peso da porção (nenhuma limpeza lançada).':''}</div></div>`;
+  if(r.temVendas&&r.linhas.some(x=>x.qtd))h+=`<div class="card" style="font-size:12px">${r.linhas.filter(x=>x.qtd).map(x=>linha(esc(x.nome),qF(x.qtd,0)+' · '+kg(x.kg))).join('')}</div>`;
+
+  // fechamento
+  const f=r.fFim||{},po=f.porcionados||{};
+  h+=`<div class="sec-sub">Contagem do fim de ${qNomeMes(m)}</div><div class="card">
+    <div class="field"><label>Carne inteira na caixa (kg)</label><input class="finput" id="qf-caixa" inputmode="decimal" value="${f.caixa_kg??''}"></div>
+    <div class="hint" style="margin:-4px 0 10px">Porcionados (o que já está nos potes e sacos):</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${P.cortes.map(c=>`<div class="field" style="margin:0"><label style="font-size:12px">${c.l} (${c.u})</label><input class="finput qf-corte" data-k="${c.k}" inputmode="decimal" value="${po[c.k]??''}"></div>`).join('')}</div>
+    <button class="copy-btn" style="margin-top:12px;padding:12px;font-size:14px" onclick="qSalvaFech()">Salvar contagem</button>
+    <div class="hint">Para o primeiro mês, salve também a contagem do fim do mês anterior (troque o mês lá em cima).</div></div>`;
+
+  // vendas
+  h+=`<div class="sec-sub">Vendas de ${qNomeMes(m)} (Eclética)</div><div class="card" style="font-size:13px;color:var(--text2)">
+    ${Q.vendas.length?`✅ ${Q.vendas.length} itens importados.`:'Ainda sem vendas deste mês.'}
+    <button class="copy-btn" style="margin-top:10px;padding:12px;font-size:14px" onclick="document.getElementById('q-pdf').click()">📄 Importar PDF "Produtos vendidos"</button>
+    <input type="file" id="q-pdf" accept="application/pdf" style="display:none" onchange="qImportaPdf(event)"></div>`;
+
+  // tabela pratos
+  const prs=Q.pratos.filter(x=>x.proteina===p);
+  h+=`<div class="sec-sub">Pratos de ${P.nome} e quanto levam</div><div class="card" style="font-size:12px">
+    ${prs.map(x=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+      <span style="flex:1">${esc(x.nome)} <span style="color:var(--text3)">#${x.codigo}</span></span>
+      <input class="finput" style="width:70px;padding:6px 8px;font-size:13px" inputmode="decimal" value="${x.qtd}" onchange="qSalvaPrato(${x.codigo},this.value)">
+      <span style="width:84px;color:var(--text2)">${qCorteNome(p,x.corte)}</span>
+      <button class="fchip" style="padding:4px 8px" onclick="qApagaPrato(${x.codigo})">✕</button></div>`).join('')||'Nenhum prato.'}
+    <div class="hint">Bandas/porções: quantas vão no prato. Picada, ragu e tartar: kg por prato (0,15 = 150 g).</div>
+    <button class="fchip" style="margin-top:8px" onclick="qNovoPrato()">+ Adicionar prato</button></div>`;
+  el.innerHTML=h;
+}
+function qCorteNome(p,k){const c=Q_PROT[p].cortes.find(x=>x.k===k);return c?c.l.toLowerCase()+(c.u==='kg'?' (kg)':''):k}
+function qTrocaMes(v){if(!v)return;Q.mes=v;Q.carregado=false;renderQuebra()}
+async function qSalvaFech(){
+  const po={};document.querySelectorAll('.qf-corte').forEach(i=>{const v=qNum(i.value);if(v!=null)po[i.dataset.k]=v});
+  const row={mes:qIni(Q.mes),proteina:Q.prot,caixa_kg:qNum(document.getElementById('qf-caixa').value),porcionados:po,atualizado_em:new Date().toISOString()};
+  try{await qSend('POST','mep_q_fechamentos?on_conflict=mes,proteina',row,{Prefer:'resolution=merge-duplicates,return=minimal'});
+    Q.fech[Q.mes+'|'+Q.prot]=row;toast('Contagem salva');renderQuebra()}catch(e){toast('Não salvou: '+e.message)}
+}
+async function qSalvaPrato(cod,v){const n=qNum(v);if(n==null)return toast('Número inválido');
+  try{await qSend('PATCH','mep_q_pratos?codigo=eq.'+cod,{qtd:n});const x=Q.pratos.find(y=>y.codigo===cod);if(x)x.qtd=n;toast('Salvo');renderQuebra()}catch(e){toast('Não salvou')}}
+async function qApagaPrato(cod){if(!confirm('Tirar este prato da conta?'))return;
+  try{await qSend('DELETE','mep_q_pratos?codigo=eq.'+cod);Q.pratos=Q.pratos.filter(y=>y.codigo!==cod);renderQuebra()}catch(e){toast('Não apagou')}}
+async function qNovoPrato(){
+  const p=Q.prot,cods=new Set(Q.pratos.map(x=>x.codigo));
+  const sug=Q.vendas.filter(v=>!cods.has(v.codigo)&&Q_PROT[p].re.test(v.nome||''));
+  const cod=parseInt(prompt('Código do item no Eclética'+(sug.length?` (ex.: ${sug.slice(0,3).map(s=>s.codigo+' '+s.nome).join('; ')})`:'')));if(!cod)return;
+  const v=Q.vendas.find(x=>x.codigo===cod);
+  const nome=prompt('Nome do prato',v?v.nome:'');if(!nome)return;
+  const opts=Q_PROT[p].cortes.map(c=>c.k);
+  const corte=prompt('Qual corte ele usa? '+opts.join(', '),opts[0]);if(!opts.includes(corte))return toast('Corte inválido');
+  const qtd=qNum(prompt('Quanto vai no prato? (unidades, ou kg para picada/ragu/tartar)','1'));if(qtd==null)return;
+  const row={codigo:cod,nome,proteina:p,corte,qtd};
+  try{await qSend('POST','mep_q_pratos?on_conflict=codigo',row,{Prefer:'resolution=merge-duplicates,return=minimal'});Q.pratos=Q.pratos.filter(x=>x.codigo!==cod).concat(row);renderQuebra()}catch(e){toast('Não salvou')}
+}
+async function qCarregaPdfJs(){
+  if(window.pdfjsLib)return;
+  await new Promise((ok,erro)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=ok;s.onerror=()=>erro(new Error('sem internet pra ler o PDF'));document.head.appendChild(s)});
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+// lê o relatório "Produtos vendidos": cada linha = descrição, código, quantidade, qtde de vendas, valor unit., valor total
+function qLeLinhasVendas(linhas){
+  const re=/^(.*?)\s+(\d{1,6})\s+([\d.]+,\d{3})\s+([\d.]+,\d{3})\s+([\d.]+,\d{2})\s+([\d.]+,\d{2})$/;
+  const out=new Map();let periodo=null;
+  linhas.forEach(t=>{
+    const pm=t.match(/Data inicial\s+(\d{2})\/(\d{2})\/(\d{4})/);if(pm)periodo=pm[3]+'-'+pm[2];
+    const x=t.trim().match(re);if(!x)return;
+    const cod=+x[2],q=qN(x[3]);const a=out.get(cod);
+    if(a)a.qtd+=q;else out.set(cod,{codigo:cod,nome:x[1].trim(),qtd:q});
+  });
+  return {periodo,itens:[...out.values()]};
+}
+async function qImportaPdf(ev){
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  try{
+    await qCarregaPdfJs();
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;const linhas=[];
+    for(let i=1;i<=pdf.numPages;i++){
+      const tc=await (await pdf.getPage(i)).getTextContent();const rows=[];
+      tc.items.forEach(it=>{if(!it.str.trim())return;const y=it.transform[5],x=it.transform[4];
+        let r=rows.find(r=>Math.abs(r.y-y)<3);if(!r){r={y,its:[]};rows.push(r)}r.its.push({x,s:it.str})});
+      rows.sort((a,b)=>b.y-a.y).forEach(r=>linhas.push(r.its.sort((a,b)=>a.x-b.x).map(i=>i.s.trim()).join(' ')));
+    }
+    const {periodo,itens}=qLeLinhasVendas(linhas);
+    if(!itens.length)return toast('Não achei vendas nesse PDF');
+    const mes=periodo||Q.mes;
+    if(mes!==Q.mes&&!confirm(`O PDF é de ${qNomeMes(mes)}, mas você está em ${qNomeMes(Q.mes)}. Importar para ${qNomeMes(mes)}?`))return;
+    await qSend('DELETE','mep_q_vendas?mes=eq.'+qIni(mes));
+    await qSend('POST','mep_q_vendas',itens.map(i=>({mes:qIni(mes),codigo:i.codigo,nome:i.nome.slice(0,80),qtd:i.qtd})));
+    toast(`${itens.length} itens de ${qNomeMes(mes)} importados`);
+    Q.mes=mes;Q.carregado=false;renderQuebra();
+  }catch(e){toast('Erro no PDF: '+e.message)}
+}
+
 // ════════════ NAVEGAÇÃO ════════════
-const navMap={estoque:'Contagem de estoque',rapido:'Modo rápido ⚡',lista:'Lista de compras',receitas:'Receitas',configs:'Configurações'};
+const navMap={estoque:'Contagem de estoque',rapido:'Modo rápido ⚡',lista:'Lista de compras',receitas:'Receitas',quebra:'Quebra (teste)',configs:'Configurações'};
 function showPage(name){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
@@ -1106,6 +1336,7 @@ function showPage(name){
   if(name==='estoque'){wrap.innerHTML=`<button class="top-action" onclick="openAddItem()">+ Itens</button>`;renderEstoque()}
   else if(name==='receitas'){wrap.innerHTML=`<button class="top-action" onclick="openRecSheet()">+ Receita</button>`;renderReceitas()}
   else if(name==='lista'){wrap.innerHTML=`<button class="top-action" onclick="openSheetHist()">📋 Histórico</button>`;renderLista()}
+  else if(name==='quebra'){if(!souLarissa())return showPage('estoque');renderQuebra()}
   else if(name==='configs'){renderConfigs();const sou=EU&&EU.pessoa==='L';document.getElementById('xl-wrap').style.display=sou?'':'none';if(sou)loadExcelCfg()}
 }
 function goLista(){showPage('lista')}
