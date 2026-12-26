@@ -396,13 +396,13 @@ select.finput{cursor:pointer}
     <div class="field"><label id="fi-pun-lbl">R$ por kg</label><input class="finput" type="number" id="fi-pun" inputmode="decimal" step="0.01" min="0" placeholder="0,00" oninput="precoDe('un')"></div>
     <div class="field"><label id="fi-pemb-lbl">R$ da embalagem</label><input class="finput" type="number" id="fi-pemb" inputmode="decimal" step="0.01" min="0" placeholder="0,00" oninput="precoDe('emb')"></div>
   </div>
-  <div class="field"><label id="fi-conv-lbl">Pede por caixa/galão, mas o preço é por kg ou L?</label>
+  <div class="field"><label id="fi-conv-lbl">Pede por caixa/galão/fardo, mas o preço é por kg, L ou unidade?</label>
     <div style="display:flex;gap:8px;align-items:center">
       <span style="font-size:13px;color:var(--text2);white-space:nowrap" id="fi-conv-pre">1 un tem ≈</span>
       <input class="finput" type="number" id="fi-conv" inputmode="decimal" step="0.1" min="0" placeholder="ex.: 15" style="flex:1" oninput="updPrecoLabels();precoDe('un');precoDaPlanilha()">
-      <select class="finput" id="fi-convun" style="width:90px" onchange="updPrecoLabels();precoDe('un');precoDaPlanilha()"><option value="">—</option><option value="kg">kg</option><option value="L">L</option></select>
+      <select class="finput" id="fi-convun" style="width:90px" onchange="updPrecoLabels();precoDe('un');precoDaPlanilha()"><option value="">—</option><option value="kg">kg</option><option value="L">L</option><option value="un">un</option></select>
     </div>
-    <div class="hint">Ex.: costela em cx → 1 cx ≈ 15 kg (média). Azeite em galão → 1 galão = 5 L. Limão em saco → 1 saco ≈ 20 kg. Na contagem você pode digitar o peso real.</div>
+    <div class="hint">Ex.: costela em cx → 1 cx ≈ 15 kg (média). Azeite em galão → 1 galão = 5 L. Limão em saco → 1 saco ≈ 20 kg. Coca lata em fardo → 1 fardo = 12 un. Na contagem você pode digitar o total real.</div>
   </div>
   <div class="field"><label>Puxar preço da planilha de fichas (opcional)</label>
     <input class="finput" id="fi-insumo" list="dl-insumos" placeholder="Nome do insumo no Excel" autocomplete="off" oninput="precoDaPlanilha()">
@@ -1421,7 +1421,7 @@ function itemRowHtml(item){
         <input type="number" inputmode="decimal" class="qty-input" value="${item.atual}" min="0" step="${stepFor(item.unidade)}" id="qi-${item.id}" onchange="updAtu('${item.id}',this.value)">
         <button class="step-btn" onclick="bumpAtu('${item.id}',1)">+</button>
       </div>
-      ${temConv(item)?`<button class="icon-btn" style="width:auto;padding:0 10px;font-size:12px" onclick="pedePeso('${item.id}')">⚖️ ${esc(item.conv_un)}</button>`:''}
+      ${temConv(item)?`<button class="icon-btn" style="width:auto;padding:0 10px;font-size:12px" onclick="pedePeso('${item.id}')">${convEmUn(item)?'🔢':'⚖️'} ${esc(item.conv_un)}</button>`:''}
       ${pedeLivre(item)?pedirHtml(item):`<div id="pb-${item.id}">${lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(item.unidade)}</div>`:''}</div>`}
     </div>
   </div>`;
@@ -1453,7 +1453,7 @@ function updPedido(id,v){
 }
 function pedePeso(id){
   const it=S.items.find(i=>i.id===id);if(!it)return;
-  const v=prompt(`Total de ${it.nome} em ${it.conv_un} (${nf(+it.atual||0)} ${it.unidade}):`,+it.peso_real>0?it.peso_real:'');
+  const v=prompt(convEmUn(it)?`Total de ${it.nome} em unidades, contando as soltas (${nf(+it.atual||0)} ${it.unidade} = ${nf((+it.atual||0)*it.conv)} un):`:`Total de ${it.nome} em ${it.conv_un} (${nf(+it.atual||0)} ${it.unidade}):`,+it.peso_real>0?it.peso_real:'');
   if(v===null)return;
   const n=parseFloat(String(v).replace(',','.'));
   it.peso_real=n>0?n:null;it.contado_em=new Date().toISOString();
@@ -1703,7 +1703,7 @@ function renderRapido(){
         <button class="frac-btn" onclick="rapidFrac(.75)">¾</button>
       </div><div class="hint" style="margin:-12px 0 14px;text-align:center">Pacote aberto? Toque na fração que sobrou.</div>`:''}
       ${temConv(it)?`<div style="margin:-4px 0 16px;text-align:center">
-        <div class="hint" style="margin-bottom:6px">⚖️ Total em ${esc(it.conv_un)} (somando as etiquetas) — opcional</div>
+        <div class="hint" style="margin-bottom:6px">${convEmUn(it)?'🔢 Total em unidades, contando as soltas':'⚖️ Total em '+esc(it.conv_un)+' (somando as etiquetas)'} — opcional</div>
         <input type="number" inputmode="decimal" class="finput" id="rapid-peso" style="max-width:180px;text-align:center;font-size:20px;margin:0 auto" placeholder="≈ ${nf(Math.round((+it.atual||0)*it.conv*10)/10)}" value="${+it.peso_real>0?it.peso_real:''}" onkeydown="if(event.key==='Enter')rapidNext()">
         <div class="hint" style="margin-top:4px">Se deixar vazio, conta ${nf(it.conv)} ${esc(it.conv_un)} por ${esc(it.unidade)}.</div>
       </div>`:''}
@@ -2086,6 +2086,7 @@ const precoPlanilha=nome=>{const n=String(nome||'').trim().toLowerCase();return 
 // Itens pedidos por caixa/galão mas com preço por kg/L: conv = quanto vem em 1 unidade (média),
 // peso_real = total pesado na contagem. A unidade do preço passa a ser conv_un.
 const temConv=it=>+it.conv>0&&!!it.conv_un;
+const convEmUn=it=>temConv(it)&&normUn(it.conv_un)==='un'; // ex.: fardo com 12 latas
 const unPreco=it=>temConv(it)?it.conv_un:it.unidade;
 const qtdBase=it=>temConv(it)?(+it.peso_real>0?+it.peso_real:(+it.atual||0)*it.conv):(+it.atual||0);
 function precoUn(it){
@@ -2096,7 +2097,7 @@ function precoUn(it){
 const valorItem=it=>{const p=precoUn(it);return p==null?null:qtdBase(it)*p};
 function moneyLine(it){
   const p=precoUn(it);
-  const peso=temConv(it)?`${nf(Math.round(qtdBase(it)*10)/10)} ${esc(it.conv_un)}${+it.peso_real>0?'':' (estimado)'} · `:'';
+  const peso=temConv(it)?`${nf(Math.round(qtdBase(it)*10)/10)} ${esc(it.conv_un)}${+it.peso_real>0||convEmUn(it)?'':' (estimado)'} · `:'';
   if(p==null)return peso?peso+'sem preço':'';
   return `${peso}${fmtR(p)}/${esc(unPreco(it))} · em estoque ${fmtR(valorItem(it))}`;
 }
