@@ -703,10 +703,11 @@ const SETORES={cozinha:{nome:'Cozinha',ic:'🍳',de:'da'},bar:{nome:'Bar',ic:'�
 const setorDe=i=>(i&&SETORES[i.setor])?i.setor:'cozinha';
 const meuSetor=()=>!EU?'todos':EU.pessoa==='B'?'bar':EU.pessoa==='M'?'gerencia':'todos';
 const souGestao=()=>meuSetor()==='todos';
-const pedeLivre=i=>setorDe(i)!=='cozinha';                 // bar/gerência: a pessoa decide quanto pedir
+const pedeLivre=i=>true;                                    // todos os setores: campo Pedir (vazio = sugestão do app)
+const naoCozinha=i=>setorDe(i)!=='cozinha';
 const qtdPedir=i=>pedeLivre(i)&&i.pedido!=null&&i.pedido!==''?(+i.pedido||0):calcCompra(i);
 const doMeuPedido=i=>souGestao()?setorDe(i)==='cozinha':setorDe(i)===meuSetor();
-const setorTag=i=>souGestao()&&pedeLivre(i)?` <span class="setor-tag">${SETORES[setorDe(i)].ic} ${SETORES[setorDe(i)].nome}</span>`:'';
+const setorTag=i=>souGestao()&&naoCozinha(i)?` <span class="setor-tag">${SETORES[setorDe(i)].ic} ${SETORES[setorDe(i)].nome}</span>`:'';
 const idSemana=d=>semanaDe(d)+(souGestao()?'':'-'+meuSetor());
 let curSetor='all';
 
@@ -1357,7 +1358,7 @@ function renderEstoque(){
   popCatSels();
   const fs=document.getElementById('filter-scroll');
   const ss=document.getElementById('setor-scroll');
-  if(souGestao()&&S.items.some(pedeLivre)){
+  if(souGestao()&&S.items.some(naoCozinha)){
     let sc=`<button class="fchip ${curSetor==='all'?'active':''}" onclick="setSetor('all')">Todos os setores</button>`;
     Object.entries(SETORES).forEach(([k,v])=>sc+=`<button class="fchip ${curSetor===k?'active':''}" onclick="setSetor('${k}')">${v.ic} ${v.nome}</button>`);
     ss.innerHTML=sc;ss.style.display='flex';ss.style.marginBottom='6px';
@@ -1422,7 +1423,7 @@ function itemRowHtml(item){
         <button class="step-btn" onclick="bumpAtu('${item.id}',1)">+</button>
       </div>
       ${temConv(item)?`<button class="icon-btn" style="width:auto;padding:0 10px;font-size:12px" onclick="pedePeso('${item.id}')">${convEmUn(item)?'🔢':'⚖️'} ${esc(item.conv_un)}</button>`:''}
-      ${pedeLivre(item)?pedirHtml(item):`<div id="pb-${item.id}">${lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(item.unidade)}</div>`:''}</div>`}
+      ${pedeLivre(item)?pedirHtml(item):`<div id="pb-${item.id}">${lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(item.unidade)}${esc(qtdEmb(item,compra))}</div>`:''}</div>`}
     </div>
   </div>`;
 }
@@ -1437,7 +1438,7 @@ function updContadores(){
 function pedirHtml(item){
   const sug=calcCompra(item);
   return `<div style="display:flex;align-items:center;gap:6px;margin-left:auto">
-    <span style="font-size:11px;color:var(--text3);text-align:right;line-height:1.2">Pedir${sug>0?`<br>sug. ${nf(sug)}`:''}</span>
+    <span style="font-size:11px;color:var(--text3);text-align:right;line-height:1.2">Pedir${sug>0?`<br>sug. ${nf(sug)}${+item.embalagem>1?' ('+nf(Math.round(sug/item.embalagem))+' emb.)':''}`:''}</span>
     <input type="number" inputmode="decimal" class="pedir-inp" min="0" step="${stepFor(item.unidade)}" value="${item.pedido!=null&&item.pedido!==''?item.pedido:''}" placeholder="${sug>0?nf(sug):'0'}" onchange="updPedido('${item.id}',this.value)">
     <span style="font-size:12px;color:var(--text3)">${esc(item.unidade)}</span>
   </div>`;
@@ -1480,7 +1481,7 @@ function updAtu(id,val){
   const row=document.getElementById('ir-'+id);
   if(row){row.classList.toggle('low',lw);row.classList.toggle('ok',!lw)}
   const pb=document.getElementById('pb-'+id);
-  if(pb)pb.innerHTML=lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(it.unidade)}</div>`:'';
+  if(pb)pb.innerHTML=lw?`<div class="pedir-badge">Comprar: ${nf(compra)} ${esc(it.unidade)}${esc(qtdEmb(it,compra))}</div>`:'';
   if(pedeLivre(it)&&row){const old=row.querySelector('.pedir-inp');if(old){const w=old.parentElement;w.outerHTML=pedirHtml(it)}}
   updContadores();
   const ml=document.getElementById('ml-'+id);if(ml)ml.innerHTML=moneyLine(it);
@@ -1745,7 +1746,7 @@ function montaLista(setor){
   const doSetor=i=>meu?doMeuPedido(i):setorDe(i)===setor;
   const auto=S.items.filter(i=>doSetor(i)&&qtdPedir(i)>0&&!(meu&&listaIgnorados.has('a'+i.id))).map(i=>{
     const livre=pedeLivre(i),q0=qtdPedir(i);
-    const qty=(!livre&&listaQtyOverride['a'+i.id])||nf(q0)+' '+i.unidade;
+    const qty=(!livre&&listaQtyOverride['a'+i.id])||nf(q0)+' '+i.unidade+qtdEmb(i,q0);
     return {id:'a'+i.id,nome:i.nome,cat:i.categoria,qty,livre,
       obs:listaObsOverride['a'+i.id]??(i.obs||''),manual:false,
       marca:i.marca||'',
@@ -1806,7 +1807,7 @@ function renderLista(){
   html+=`<button class="big-btn" style="margin-bottom:14px" onclick="openManualSheet()">+ Adicionar item extra</button>
   <div class="wa-box" id="wa-box">${buildWAHtml()}</div>
   <button class="copy-btn" onclick="copyWA()">📱 Copiar para WhatsApp</button>
-  ${souGestao()?'':`<button class="copy-btn" style="margin-top:8px;background:var(--s3);color:var(--text2)" onclick="zerarPedido()">🧹 Pedido entregue: zerar quantidades</button>`}`+outrosSetoresHtml();
+  <button class="copy-btn" style="margin-top:8px;background:var(--s3);color:var(--text2)" onclick="zerarPedido()">🧹 Pedido entregue: zerar quantidades</button>`+outrosSetoresHtml();
   el.innerHTML=html;
 }
 function updLQty(id,v,manual){
@@ -2086,6 +2087,13 @@ const precoPlanilha=nome=>{const n=String(nome||'').trim().toLowerCase();return 
 // Itens pedidos por caixa/galão mas com preço por kg/L: conv = quanto vem em 1 unidade (média),
 // peso_real = total pesado na contagem. A unidade do preço passa a ser conv_un.
 const temConv=it=>+it.conv>0&&!!it.conv_un;
+// conta numa unidade e pede em embalagem fechada (ex.: batata em kg, saco de 25 kg) → " (2 × Saco 25 kg)"
+function qtdEmb(it,q){
+  const emb=+it.embalagem||1;q=+q||0;
+  if(emb<=1||q<=0)return '';
+  const n=q/emb;if(Math.abs(n-Math.round(n))>1e-6)return '';
+  return ` (${nf(Math.round(n))} × ${(it.emb_desc||'').trim()||'emb. de '+nf(emb)+' '+it.unidade})`;
+}
 const convEmUn=it=>temConv(it)&&normUn(it.conv_un)==='un'; // ex.: fardo com 12 latas
 const unPreco=it=>temConv(it)?it.conv_un:it.unidade;
 const qtdBase=it=>temConv(it)?(+it.peso_real>0?+it.peso_real:(+it.atual||0)*it.conv):(+it.atual||0);
@@ -2125,7 +2133,7 @@ function openValor(){
   const ultima=S.items.map(i=>i.contado_em).filter(Boolean).sort().pop();
   let h=`<div class="prev-box"><span>Valor total em estoque</span><strong>${fmtR(total)}</strong>
     <span>${ultima?'última contagem '+fmtD(ultima):'sem contagem'}${semPreco?` · ${semPreco} ${semPreco>1?'itens':'item'} sem preço não ${semPreco>1?'entram':'entra'}`:''}</span></div>`;
-  if(souGestao()&&S.items.some(pedeLivre)){
+  if(souGestao()&&S.items.some(naoCozinha)){
     const porSetor={};S.items.forEach(i=>{const v=valorItem(i);if(v!=null)porSetor[setorDe(i)]=(porSetor[setorDe(i)]||0)+v});
     h+=`<div class="sec-sub">Por setor</div>`;
     Object.entries(SETORES).forEach(([k,st])=>{if(porSetor[k]==null)return;h+=`<div class="hrow" style="cursor:default"><div class="hrow-nome">${st.ic} ${st.nome}</div><div class="hrow-qty">${fmtR(porSetor[k])}<div class="hrow-sub">${total?Math.round(porSetor[k]/total*100):0}%</div></div></div>`});
