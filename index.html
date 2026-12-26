@@ -774,7 +774,13 @@ async function verificarMembro(){
   if(!TOKEN||!USER){passoLogin(1);return false}
   try{
     const r=await fetch(SB_URL+'/rest/v1/mep_membros?select=pessoa,nome,setor&user_id=eq.'+USER.id,{headers:sbHeaders()});
-    const [m]=r.ok?await r.json():[];
+    let [m]=r.ok?await r.json():[];
+    if(!m){ // convite pelo e-mail (bar/gerência cadastrados pela Larissa): entra sem código
+      try{
+        const rc=await fetch(SB_URL+'/rest/v1/rpc/mep_aceitar_convite',{method:'POST',headers:{...sbHeaders(),'Content-Type':'application/json'},body:'{}'});
+        if(rc.ok&&await rc.json()===true){const r2=await fetch(SB_URL+'/rest/v1/mep_membros?select=pessoa,nome,setor&user_id=eq.'+USER.id,{headers:sbHeaders()});[m]=r2.ok?await r2.json():[]}
+      }catch{}
+    }
     if(!m){passoLogin(2);return false}
     EU=m;localStorage.setItem('mep4_eu',JSON.stringify(m));
   }catch{if(!EU){passoLogin(2);return false}} // sem internet: usa quem já estava salvo
